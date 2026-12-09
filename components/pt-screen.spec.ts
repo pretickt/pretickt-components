@@ -134,10 +134,20 @@ describe('pt-screen: "Show 20 more"', () => {
     await new Promise((ok) => setTimeout(ok, 20));
     expect(asked).toEqual([20, 40, 60]);
   });
-  it('stops at the whole universe (600)', async () => {
-    const r = await render(PtScreen, { list: 'largest', limit: 590 }, listOf(700));
-    await press(r.f, r.el, 'Show 20 more');
+  it('goes past 600 rows: a list of 650 companies shows every one of them', async () => {
+    const r = await render(PtScreen, { list: 'most_active', limit: 600 }, listOf(650));
     expect(rows(r.el)).toBe(600);
+    expect(more(r.el)).not.toBeNull();
+    await press(r.f, r.el, 'Show 20 more');
+    await press(r.f, r.el, 'Show 20 more');
+    await press(r.f, r.el, 'Show 20 more');
+    expect(rows(r.el)).toBe(650);
+    expect(more(r.el)).toBeNull();
+  });
+  it('stops at the whole universe (800, the universe\'s ceiling)', async () => {
+    const r = await render(PtScreen, { list: 'largest', limit: 790 }, listOf(900));
+    await press(r.f, r.el, 'Show 20 more');
+    expect(rows(r.el)).toBe(800);
     expect(more(r.el)).toBeNull();
   });
   it('keeps the rows on screen while the next ones load', async () => {

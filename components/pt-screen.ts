@@ -1,7 +1,7 @@
 /**
  * Which companies are on this list today (biggest movers, 52-week extremes, undervalued, insider buying, upgrades and downgrades,
  * golden and death crosses, low P/E, Piotroski 8–9, unusual volume, peers)?
- * @version 2.7.0
+ * @version 2.7.1
  * @evidence DataForSEO: "biggest stock losers today", "52 week low stocks", "undervalued stocks" (launch/data/08c-serp-undervalued-stocks.json)
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a row answers the click's ask with its rank and columns, the list as the page titles it
  * @evidence stockanalysis.com / finviz market-mover tables; beta: peers table on the company page

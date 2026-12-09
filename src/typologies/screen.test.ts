@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { needKey } from '../api';
 import { SCREEN_LISTS, ScreenParams, screenDemo } from './screen';
-import { SECTORS } from './values';
+import { SCREEN_MAX, SECTORS } from './values';
 
 describe('screen@1: sectors, the largest companies, up to every company', () => {
-  it('a list may name one of the 11 sectors; "largest" lists by market cap; the limit goes up to 600', () => {
+  it('a list may name one of the 11 sectors; "largest" lists by market cap; the limit goes up to 800, the universe\'s ceiling', () => {
     expect(SECTORS).toHaveLength(11);
     expect(SCREEN_LISTS).toContain('largest');
     expect(ScreenParams.safeParse({ scope: { list: 'largest', sector: 'Financial Services' }, limit: 600 }).success).toBe(true);
-    expect(ScreenParams.safeParse({ scope: { list: 'largest' }, limit: 601 }).success).toBe(false);
+    expect(ScreenParams.safeParse({ scope: { list: 'most_active' }, limit: 800 }).success).toBe(true);
+    expect(ScreenParams.safeParse({ scope: { list: 'largest' }, limit: 801 }).success).toBe(false);
+    // the API asks a list longer than 20 rows in whole steps of 20 (the platform's quantizeScreen): the ceiling must be one, or its last step would pass it
+    expect(SCREEN_MAX % 20).toBe(0);
     expect(ScreenParams.safeParse({ scope: { list: 'largest', sector: 'Crypto' } }).success).toBe(false);
     expect(ScreenParams.safeParse({ scope: { peersOf: 'NVDA', sector: 'Technology' } }).success).toBe(false); // peers have their own sector
   });

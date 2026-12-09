@@ -41,8 +41,11 @@ export const MEGA_CAP = 200e9;
 /** The undervalued list's upside: an average analyst target at least this far above the price (with a P/E under the sector's median). */
 export const UNDERVALUED_UPSIDE = 0.15;
 
-/** The most rows a list (`screen@1`) answers: the whole universe (518 today), so "Show 20 more" can reach every company. */
-export const SCREEN_MAX = 600;
+/**
+ * The most rows a list (`screen@1`) answers: the platform's ceiling on the universe (UNIVERSE_MAX_COMPANIES, 800 since 2026-12-09, growth loop),
+ * so "Show 20 more" can reach every company. A multiple of 20: the API asks longer lists in whole steps of 20.
+ */
+export const SCREEN_MAX = 800;
 
 /** The window of the insider_net metric (open-market buys minus sales), in calendar days: the badge, the nightly and the screen list. */
 export const INSIDER_WINDOW_DAYS = 90;
