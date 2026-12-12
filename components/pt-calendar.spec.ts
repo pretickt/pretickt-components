@@ -128,6 +128,14 @@ describe('pt-calendar', () => {
     expect(list).toContain('Fed rate decision');
     expect(list).not.toMatch(/\(Fed Interest Rate Decision\)/);
   });
+  it('a report with its actual EPS happened: no ~ and no "Estimated date", whatever the provider\'s flag says', async () => {
+    const base = { date: '2026-10-01', ticker: 'NVDA', name: 'NVIDIA', logo: null, mcap: 5e12, kind: 'earnings' as const };
+    const d = { asOf: '2026-10-02', items: [{ ...base, meta: { time: 'amc' as const, confirmed: false, epsEst: 0.31, epsActual: 0.34, revEst: null, revActual: null } }] };
+    const out = await html(d);
+    expect(out).toContain('NVDA');
+    expect(out).not.toContain('~AMC');
+    expect(out).not.toContain('Estimated date');
+  });
   it('marks an estimated earnings date with ~ and says so in the tip; a confirmed one is plain', async () => {
     const base = { date: '2026-10-15', ticker: 'NVDA', name: 'NVIDIA', logo: null, mcap: 5e12, kind: 'earnings' as const };
     const d = { asOf: '2026-10-02', items: [

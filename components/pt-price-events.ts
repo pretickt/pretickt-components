@@ -1,6 +1,6 @@
 /**
  * What happened to this stock's price, and which earnings, dividends, splits and analyst moves happened along the way?
- * @version 2.4.2
+ * @version 2.4.3
  * @evidence design of the fund pages, 2026-11-05, section 7: a fund's chart marks market events, not analyst actions
  * @evidence design of the sector pages, 2026-11-07, section 6: with `sector`, what its companies are worth over the year (our own sum, not an index), its 5 largest companies' reports
  * @evidence design of the fund pages, 2026-11-05: on a fund's chart a report is one of its holdings', and its tooltip names the company
@@ -83,7 +83,8 @@ function tipFor(e: EventItem, own: string): string {
       const m = e.meta;
       const surprise = m.epsActual != null && m.epsEst ? (m.epsActual - m.epsEst) / Math.abs(m.epsEst) : null;
       return tip({ ...(e.ticker && e.ticker !== own ? { Company: plainName(e.name ?? e.ticker) } : {}), Earnings: date(e.date), Time: m.time ? m.time.toUpperCase() : null,
-        Status: m.confirmed == null ? null : m.confirmed ? 'Confirmed by the company' : 'Estimated date', 'EPS est.': m.epsEst == null ? null : num(m.epsEst),
+        // a report with its actual EPS happened: the date's status no longer matters (the provider may never flip its flag)
+        Status: m.confirmed == null || m.epsActual != null ? null : m.confirmed ? 'Confirmed by the company' : 'Estimated date', 'EPS est.': m.epsEst == null ? null : num(m.epsEst),
         'EPS actual': m.epsActual == null ? null : num(m.epsActual), Surprise: surprise == null ? null : pct(surprise) });
     }
     case 'dividend':

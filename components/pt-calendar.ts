@@ -15,7 +15,7 @@
  * week (Romeo, 2026-11-11, on the earnings-today page: "le aziende di oggi per prime, non la settimana per dimensione").
  * The grid marks the reader's day, the session after the latest close: the data is the last close's and the page is read the day after
  * (Romeo, 2026-11-11: "perché evidenzia il 10 novembre se oggi è 11?"); on a day view, the day.
- * @version 3.4.0
+ * @version 3.4.1
  * @evidence DataForSEO: "earnings calendar" ~153k searches/month, SERP without AI overview (reports/Funzioni pretickt da tenere e aggiungere.md)
  * @evidence DataForSEO: "dividend calendar" in launch/data/08c-serp-dividend-calendar.json
  * @evidence DataForSEO round 14 (2026-10-31, launch/data/14-summary.json): beyond the date, "who is expected to beat earnings this week?" (AI 574), "is it better to buy before or after earnings?" (357), "fed rate decision" 40,500, "important earnings this week" 590
@@ -96,10 +96,12 @@ const CAP = 4;
 const WEEK_ROWS = 10;
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const time = (e: EventItem) => (e.kind === 'earnings' && e.meta.time ? e.meta.time.toUpperCase() : '');
-/** The provider's own flag: true = the company set the date, false = still an estimate, absent = not known (older data). */
-const status = (e: EventItem) => (e.kind !== 'earnings' || e.meta.confirmed == null ? null : e.meta.confirmed ? 'Confirmed by the company' : 'Estimated date');
+/** A report with its actual EPS happened: no estimated date on it, whatever the provider's flag (it may never flip it). */
+const estimated = (e: EventItem) => e.kind === 'earnings' && e.meta.confirmed === false && e.meta.epsActual == null;
+/** The provider's own flag: true = the company set the date, false = still an estimate, absent = not known (older data); none once reported. */
+const status = (e: EventItem) => (e.kind !== 'earnings' || e.meta.confirmed == null || e.meta.epsActual != null ? null : e.meta.confirmed ? 'Confirmed by the company' : 'Estimated date');
 /** Short per-event suffix: report time for earnings (a leading ~ when the date is still an estimate), cash amount for dividends. */
-const tag = (e: EventItem) => (e.kind === 'dividend' ? amount(e.meta.amount) : `${e.kind === 'earnings' && e.meta.confirmed === false ? '~' : ''}${time(e)}`);
+const tag = (e: EventItem) => (e.kind === 'dividend' ? amount(e.meta.amount) : `${estimated(e) ? '~' : ''}${time(e)}`);
 const macroTip = (e: Macro) => tip({ [e.meta.label]: e.meta.event, Date: date(e.date), Impact: e.meta.impact });
 const chipTip = (e: Company) => tip({
   [e.ticker]: plainName(e.name), Date: date(e.date), Time: e.kind === 'earnings' && e.meta.time ? TIME[e.meta.time] : null, Status: status(e),

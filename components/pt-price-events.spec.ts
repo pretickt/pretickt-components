@@ -93,6 +93,16 @@ describe('pt-price-events', () => {
     const div = { date: d, ticker: 'NVDA', name: 'NVIDIA', logo: null, mcap: null, kind: 'dividend' as const, meta: { amount: 0.2625, payDate: null } };
     expect(unq(await html(series, { asOf: events.asOf, items: [div] }))).toContain(JSON.stringify({ Dividend: '$0.2625', 'Ex-date': date(d), 'Pay date': null }));
   });
+  it('a report with its actual EPS happened: no "Estimated date" on it, whatever the provider\'s flag says (CrowdStrike, Nov 23, 2026); one ahead keeps it', async () => {
+    const pts = series[0]!.points, past = pts.at(-12)!.t;
+    const base = { ticker: 'NVDA', name: 'NVIDIA Corporation', logo: null, mcap: 1, kind: 'earnings' as const };
+    const items = [{ ...base, date: past, meta: { time: 'amc' as const, confirmed: false, epsEst: 0.31, epsActual: 0.34 } },
+      { ...base, date: addDays(pts.at(-1)!.t, 40), meta: { time: 'amc' as const, confirmed: false, epsEst: 0.36, epsActual: null } }];
+    const tips = [...unq(await html(series, { asOf: events.asOf, items })).matchAll(/data-tip="(\{"Earnings[^}]*\})"/g)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
+    expect(tips).toHaveLength(2);
+    expect(tips[0]).toMatchObject({ Earnings: date(past), Status: null, 'EPS actual': '0.34' });
+    expect(tips[1]).toMatchObject({ Status: 'Estimated date' });
+  });
   it('still draws the chart when events are missing', async () => {
     const out = await html(series, null);
     expect(out).toContain('pt-line');
