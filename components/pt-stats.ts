@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.1.1
+ * @version 1.2.0
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -14,6 +14,8 @@ const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, r: 46, t: 22, b: 44 }
 /** The swing labels' font size in chart units: 10 on a wide screen, 17 on a phone (ds.css .pt-stats-lab, below 40rem: about 10 px at 360–390 px). */
 export const LAB_FS = { wide: 10, phone: 17 } as const;
 
+/** "Feb 13" from an ISO date. */
+export const dayMonth = (iso: string) => date(iso).replace(/, \d{4}$/, '');
 /** "Nov 2021" from an ISO date. */
 export const monthYear = (iso: string) => date(iso).replace(/ \d+,/, '');
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -131,7 +133,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
           <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, price change by calendar year'">
             <line class="pt-grid" x1="0" [attr.x2]="YW" [attr.y1]="years().zero" [attr.y2]="years().zero" />
             @for (b of years().bars; track b.year) {
-              <rect class="pt-stats-ybar" [class.pt-stats-ybar-part]="b.soFar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="3" />
+              <rect class="pt-stats-ybar" [class.pt-stats-ybar-part]="b.soFar || !!b.from" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="3" />
               @if (b.ty !== null) {<line class="pt-stats-ytick" [attr.x1]="b.tx1" [attr.x2]="b.tx2" [attr.y1]="b.ty" [attr.y2]="b.ty" />}
               <rect class="pt-stats-hit" [attr.x]="b.hx" y="0" [attr.width]="b.hw" [attr.height]="YH"
                 [attr.data-tip]="yearTip(b)" />
@@ -139,7 +141,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
           </svg>
           <div class="pt-stats-years" [style.grid-template-columns]="'repeat(' + s.years.length + ', minmax(0, 1fr))'">
             @for (y of s.years; track y.year) {
-              <div><span class="pt-meta">{{ y.year }}{{ y.soFar ? ' so far' : '' }}</span><b [class]="tone(y.change)">{{ pct(y.change) }}</b>
+              <div><span class="pt-meta">{{ y.year }}{{ y.soFar ? ' so far' : '' }}{{ y.from ? ', from ' + dayMonth(y.from) : '' }}</span><b [class]="tone(y.change)">{{ pct(y.change) }}</b>
                 @if (spyYear(y.year); as v) {<span class="pt-meta">S&amp;P {{ v }}</span>}</div>
             }
           </div>
@@ -181,7 +183,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
               </div>
             }
           </div>
-          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall in the same years: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: 1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.</p>
+          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall in the same years: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: @if (s.capped) {{{ name() }}'s deepest fall {{ window() }} ({{ pct(s.deepestFall.size) }}), rounded down to 5%, as 1.5 times its typical month ({{ natural() }}) would leave it out.} @else {1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.}</p>
         </div>
 
         <div class="pt-stats-row">
@@ -222,6 +224,8 @@ export class PtStats {
   /** "its 5-year high close of", or for a shorter history "its highest close since <date>,". */
   protected readonly highLabel = computed(() => { const s = this.stats.value(); return !s || s.fullWindow ? 'its 5-year high close of' : `its highest close since ${date(s.since)},`; });
   protected readonly th = computed(() => `${Math.round((this.stats.value()?.threshold ?? 0) * 100)}%`);
+  /** 1.5 × the typical month, rounded to 5%, at least 10%: the threshold a capped one stands for. */
+  protected readonly natural = computed(() => `${Math.max(10, Math.round((1.5 * (this.stats.value()?.month80 ?? 0)) / 0.05) * 5)}%`);
   protected readonly years = computed(() => yearBars(this.stats.value() ?? { years: [], spy: null }));
   protected readonly chart = computed(() => { const s = this.stats.value(); return s ? swingChart(s) : null; });
   protected readonly upMonths = computed(() => (this.stats.value()?.months ?? []).filter((m) => m.change > 0).length);
@@ -265,8 +269,8 @@ export class PtStats {
     const v = this.stats.value()?.spy?.years.find((y) => y.year === year)?.change;
     return v === undefined ? null : pct(v);
   }
-  protected yearTip(b: { year: number; soFar: boolean; change: number; spy: number | null }) {
-    return tip({ [`${b.year}${b.soFar ? ', so far' : ''}`]: '', [this.name()]: pct(b.change), 'S&P 500': b.spy === null ? '—' : pct(b.spy) });
+  protected yearTip(b: { year: number; soFar: boolean; from?: string; change: number; spy: number | null }) {
+    return tip({ [`${b.year}${b.soFar ? ', so far' : ''}${b.from ? `, from ${dayMonth(b.from)}` : ''}`]: '', [this.name()]: pct(b.change), 'S&P 500': b.spy === null ? '—' : pct(b.spy) });
   }
   protected monthTip(m: { month: string; change: number }) { return tip({ [monthYear(`${m.month}-01`)]: pct(m.change) }); }
   protected tone(v: number) { return v > 0 ? 'pt-t-pos' : v < 0 ? 'pt-t-neg' : 'pt-t-flat'; }
@@ -277,6 +281,7 @@ export class PtStats {
   protected readonly money = money;
   protected readonly date = date;
   protected readonly monthYear = monthYear;
+  protected readonly dayMonth = dayMonth;
   protected readonly YW = YW;
   protected readonly YH = YH;
   protected readonly SW = SW;

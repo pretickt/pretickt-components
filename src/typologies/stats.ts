@@ -34,7 +34,11 @@ export const StatsExtreme = z.object({
    */
   before: z.optional(Extreme),
 });
-const Year = z.object({ year: z.int(), change: z.number(), soFar: z.boolean() });
+const Year = z.object({
+  year: z.int(), change: z.number(), soFar: z.boolean(),
+  /** A history shorter than five years: its first year counted from its first close, on this date (absent before 2026-12-12 and otherwise). */
+  from: z.optional(IsoDate),
+});
 const MonthChange = z.object({ month: Month, change: z.number() });
 const Level = z.object({ close: z.number(), date: IsoDate });
 export const StatsPayload = z.object({
@@ -45,7 +49,10 @@ export const StatsPayload = z.object({
   stretches: z.object({ n: z.int(), up: z.int() }),
   bestMonth: z.nullable(MonthChange), worstMonth: z.nullable(MonthChange),
   high: z.object({ close: z.number(), date: IsoDate, allTime: z.boolean() }), high52: Level, low52: Level,
-  threshold: z.number(), swings: z.array(StatsSwing),
+  threshold: z.number(),
+  /** A history shorter than five years: the threshold is its deepest fall's size rounded down to 5%, as 1.5 × its typical month would be beyond it (absent before 2026-12-12). */
+  capped: z.optional(z.boolean()),
+  swings: z.array(StatsSwing),
   /** The stretch after the latest extreme (drawn in plain ink), or null when the latest close is that extreme. */
   last: z.nullable(z.object({ kind: z.enum(['fall', 'rise']), from: IsoDate, fromClose: z.number(), size: z.number() })),
   deepestFall: StatsExtreme, largestRise: StatsExtreme,

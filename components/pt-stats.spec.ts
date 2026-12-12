@@ -102,6 +102,24 @@ describe('pt-stats', () => {
     expect(demo.swings.map((w) => Math.round(Number(w.ly) - Number(w.cy)))).toEqual(s.swings.map((w) => (w.kind === 'rise' ? -8 : 15)));
   });
 
+  it('a short history: its first, partial year says from when, beside the S&P 500 over the same days; a threshold capped at its deepest fall says so', async () => {
+    const s = base(), since = '2025-02-13';
+    const short = base({ fullWindow: false, since, years: [{ year: 2025, change: 4.5, soFar: false, from: since }, { year: 2026, change: 1.885, soFar: true }],
+      threshold: 0.7, capped: true, month80: 0.574, deepestFall: { size: -0.7478, from: '2026-06-25', to: '2026-11-25', back: null },
+      spy: { ...s.spy!, years: [{ year: 2025, change: 0.12, soFar: false, from: since }, { year: 2026, change: 0.18, soFar: true }] } });
+    const v = await view(short);
+    const cellsOf = (el: Element) => [...el.querySelectorAll('.pt-stats-years > div')].map((d) => [...d.children].map((c) => c.textContent!.trim()).join(' '));
+    const cells = cellsOf(v.el);
+    expect(cells).toEqual(['2025, from Feb 13 +450.0% S&P +12.0%', '2026 so far +188.5% S&P +18.0%']);
+    expect(v.el.querySelectorAll('.pt-stats-ybar-part')).toHaveLength(2);
+    expect(v.words).toContain('A fall or a rise counts once the price turns back by 70%: Nvidia\'s deepest fall since Feb 13, 2025 (-74.8%), rounded down to 5%, as 1.5 times its typical month (85%) would leave it out.');
+    expect(v.words).not.toContain('never under 10%');
+    // statistics stored before 2026-12-12 (no `from`, no `capped`): as before
+    const old = await view(base({ fullWindow: false, since: '2025-02-13', years: [{ year: 2026, change: 1.885, soFar: true }], threshold: 0.85 }));
+    expect(cellsOf(old.el)).toEqual(['2026 so far +188.5% S&P +12.0%']);
+    expect(old.words).toContain('1.5 times Nvidia\'s typical month, rounded to 5%, never under 10%.');
+  });
+
   it('no swing beyond the threshold: both cards say none, never one side alone', async () => {
     const { el, words } = await view(base({ swings: [] }));
     expect(el.querySelectorAll('.pt-stats-twin > div')).toHaveLength(2);
