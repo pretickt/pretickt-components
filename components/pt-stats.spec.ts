@@ -102,22 +102,34 @@ describe('pt-stats', () => {
     expect(demo.swings.map((w) => Math.round(Number(w.ly) - Number(w.cy)))).toEqual(s.swings.map((w) => (w.kind === 'rise' ? -8 : 15)));
   });
 
-  it('a short history: its first, partial year says from when, beside the S&P 500 over the same days; a threshold capped at its deepest fall says so', async () => {
+  it('a short history: its first, partial year says from when, beside the S&P 500 over the same days', async () => {
     const s = base(), since = '2025-02-13';
     const short = base({ fullWindow: false, since, years: [{ year: 2025, change: 4.5, soFar: false, from: since }, { year: 2026, change: 1.885, soFar: true }],
-      threshold: 0.7, capped: true, month80: 0.574, deepestFall: { size: -0.7478, from: '2026-06-25', to: '2026-11-25', back: null },
       spy: { ...s.spy!, years: [{ year: 2025, change: 0.12, soFar: false, from: since }, { year: 2026, change: 0.18, soFar: true }] } });
     const v = await view(short);
     const cellsOf = (el: Element) => [...el.querySelectorAll('.pt-stats-years > div')].map((d) => [...d.children].map((c) => c.textContent!.trim()).join(' '));
-    const cells = cellsOf(v.el);
-    expect(cells).toEqual(['2025, from Feb 13 +450.0% S&P +12.0%', '2026 so far +188.5% S&P +18.0%']);
+    expect(cellsOf(v.el)).toEqual(['2025, from Feb 13 +450.0% S&P +12.0%', '2026 so far +188.5% S&P +18.0%']);
     expect(v.el.querySelectorAll('.pt-stats-ybar-part')).toHaveLength(2);
-    expect(v.words).toContain('A fall or a rise counts once the price turns back by 70%: Nvidia\'s deepest fall since Feb 13, 2025 (-74.8%), rounded down to 5%, as 1.5 times its typical month (85%) would leave it out.');
-    expect(v.words).not.toContain('never under 10%');
-    // statistics stored before 2026-12-12 (no `from`, no `capped`): as before
-    const old = await view(base({ fullWindow: false, since: '2025-02-13', years: [{ year: 2026, change: 1.885, soFar: true }], threshold: 0.85 }));
+    // statistics stored before 2026-12-12 (no `from`): as before
+    const old = await view(base({ fullWindow: false, since, years: [{ year: 2026, change: 1.885, soFar: true }] }));
     expect(cellsOf(old.el)).toEqual(['2026 so far +188.5% S&P +12.0%']);
-    expect(old.words).toContain('1.5 times Nvidia\'s typical month, rounded to 5%, never under 10%.');
+  });
+
+  it('no fall (or rise) beyond the threshold while there was one below it: the count and the card say how deep it went, so no reader is told there was none', async () => {
+    // Sandisk on www (2026-12-11): an 85% threshold, one rise from its first close, a deepest fall of -74.8%
+    const s = base(), rise = { ...s.swings.at(-1)!, from: '2025-02-13', to: '2026-06-25', fromClose: 4.5, toClose: 291.88, size: 63.8622, first: true, open: true };
+    const sndk = base({ fullWindow: false, since: '2025-02-13', threshold: 0.85, swings: [rise],
+      deepestFall: { size: -0.7478, from: '2026-06-25', to: '2026-11-25', back: null }, largestRise: { size: 77.8865, from: '2025-04-22', to: '2026-06-25', back: null } });
+    const none = (x: Awaited<ReturnType<typeof view>>, k: 0 | 1) => x.el.querySelectorAll('.pt-stats-twin > div')[k]!.querySelector('p')!.textContent!.replace(/\s+/g, ' ').trim();
+    const v = await view(sndk), falls = none(v, 0);
+    expect(v.words).toContain('0 falls of 85% or more since Feb 13, 2025 (its deepest fall was -74.8%, Jun 2026 → Nov 2026), and 1 rise of 85% or more.');
+    expect(falls).toBe('No fall of 85% or more since Feb 13, 2025: its deepest was -74.8% (Jun 2026 → Nov 2026).');
+    expect(v.words).toContain('1.5 times Nvidia\'s typical month, rounded to 5%, never under 10%.');
+    // the mirror: no rise beyond the threshold, a largest rise below it
+    const fall = { ...rise, kind: 'fall' as const, from: '2025-02-13', to: '2026-06-25', fromClose: 100, toClose: 10, size: -0.9, first: true, open: true };
+    const down = await view(base({ threshold: 0.85, swings: [fall], largestRise: { size: 0.42, from: '2026-07-01', to: '2026-08-03', back: null } }));
+    expect(down.words).toContain('1 fall of 85% or more in the last five years, and 0 rises of 85% or more (its largest rise was +42.0%, Jul 2026 → Aug 2026).');
+    expect(none(down, 1)).toBe('No rise of 85% or more in the last five years: its largest was +42.0% (Jul 2026 → Aug 2026).');
   });
 
   it('no swing beyond the threshold: both cards say none, never one side alone', async () => {
@@ -125,6 +137,7 @@ describe('pt-stats', () => {
     expect(el.querySelectorAll('.pt-stats-twin > div')).toHaveLength(2);
     expect(words).toContain('No fall of 30% or more');
     expect(words).toContain('No rise of 30% or more');
+    expect(words).toContain('No fall or rise of 30% or more in the last five years: its deepest fall was -36.0% (Dec 2021 → Jul 2022), its largest rise +115.1% (Nov 2023 → Jul 2026).');
   });
 
   it('a shorter history says since when, not "the last five years", and its highest close since then', async () => {

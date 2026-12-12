@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.1
+ * @version 1.2.2
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -186,11 +186,11 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
                     <dt>{{ side.extremeLabel }}</dt><dd>{{ side.extreme }}<small>{{ side.extremeWhen }}</small></dd>
                     <dt>Latest</dt><dd>{{ side.latest }}<small>{{ side.latestWhen }}</small></dd>
                   </dl>
-                } @else {<p class="pt-meta">No {{ side.kind }} of {{ th() }} or more {{ window() }}.</p>}
+                } @else {<p class="pt-meta">No {{ side.kind }} of {{ th() }} or more {{ window() }}{{ side.below }}.</p>}
               </div>
             }
           </div>
-          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall in the same years: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: @if (s.capped) {{{ name() }}'s deepest fall {{ window() }} ({{ pct(s.deepestFall.size) }}), rounded down to 5%, as 1.5 times its typical month ({{ natural() }}) would leave it out.} @else {1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.}</p>
+          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall in the same years: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: 1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.</p>
         </div>
 
         <div class="pt-stats-row">
@@ -231,8 +231,6 @@ export class PtStats {
   /** "its 5-year high close of", or for a shorter history "its highest close since <date>,". */
   protected readonly highLabel = computed(() => { const s = this.stats.value(); return !s || s.fullWindow ? 'its 5-year high close of' : `its highest close since ${date(s.since)},`; });
   protected readonly th = computed(() => `${Math.round((this.stats.value()?.threshold ?? 0) * 100)}%`);
-  /** 1.5 × the typical month, rounded to 5%, at least 10%: the threshold a capped one stands for. */
-  protected readonly natural = computed(() => `${Math.max(10, Math.round((1.5 * (this.stats.value()?.month80 ?? 0)) / 0.05) * 5)}%`);
   protected readonly years = computed(() => yearBars(this.stats.value() ?? { years: [], spy: null }));
   protected readonly chart = computed(() => { const s = this.stats.value(); return s ? swingChart(s) : null; });
   protected readonly upMonths = computed(() => (this.stats.value()?.months ?? []).filter((m) => m.change > 0).length);
@@ -241,8 +239,11 @@ export class PtStats {
     const s = this.stats.value();
     if (!s) return '';
     const f = s.swings.filter((w) => w.kind === 'fall').length, r = s.swings.filter((w) => w.kind === 'rise').length, th = this.th();
-    if (!f && !r) return `No fall or rise of ${th} or more ${this.window()}.`;
-    return `${many(f, 'fall')} of ${th} or more ${this.window()}, and ${many(r, 'rise')} of ${th} or more.`;
+    // none beyond the threshold never reads as none at all: the deepest fall (largest rise) below it is said beside (growth loop, 2026-12-12)
+    const df = s.deepestFall.size < 0 ? `its deepest fall was ${pct(s.deepestFall.size)}` : '', lr = s.largestRise.size > 0 ? `its largest rise ${pct(s.largestRise.size)}` : '';
+    const at = (x: { from: string; to: string }) => span2(x.from, x.to);
+    if (!f && !r) return `No fall or rise of ${th} or more ${this.window()}${df || lr ? `: ${[df && `${df} (${at(s.deepestFall)})`, lr && `${lr} (${at(s.largestRise)})`].filter(Boolean).join(', ')}` : ''}.`;
+    return `${many(f, 'fall')} of ${th} or more ${this.window()}${!f && df ? ` (${df}, ${at(s.deepestFall)})` : ''}, and ${many(r, 'rise')} of ${th} or more${!r && lr ? ` (its largest rise was ${pct(s.largestRise.size)}, ${at(s.largestRise)})` : ''}.`;
   });
   protected readonly fromHigh = computed(() => {
     const s = this.stats.value(), last = s?.path.at(-1)?.c;
@@ -264,7 +265,8 @@ export class PtStats {
       const ws = s.swings.filter((w) => w.kind === kind), last = ws.at(-1), x = kind === 'fall' ? s.deepestFall : s.largestRise;
       // an extreme whose start is only the five years' opening is counted from their start, not from a high or a low (growth loop, 2026-12-12)
       const start = x.opening === true, counted = start ? ', counted from the start of the five years' : '', b = start ? x.before : undefined;
-      return { kind, title: `${kind === 'fall' ? 'Falls' : 'Rises'} of ${th} or more`, n: ws.length,
+      const below = (kind === 'fall' ? x.size < 0 : x.size > 0) ? `: its ${kind === 'fall' ? 'deepest' : 'largest'} was ${pct(x.size)} (${when(x.from, x.to)})` : '';
+      return { kind, title: `${kind === 'fall' ? 'Falls' : 'Rises'} of ${th} or more`, n: ws.length, below,
         typical: pct(median(ws.map((w) => w.size))), took: span(median(ws.map((w) => w.sessions))),
         extremeLabel: kind === 'fall' ? (start ? 'Deepest' : 'Deepest from a high') : start ? 'Largest' : 'Largest from a low', extreme: pct(x.size),
         extremeWhen: kind === 'fall' ? `${when(x.from, x.to)}${counted}, ${x.back ? `back by ${monthYear(x.back)}` : 'not back yet'}${b && b.size < x.size ? `; from the high of ${date(b.from)}: ${pct(b.size)}` : ''}`

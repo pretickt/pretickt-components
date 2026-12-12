@@ -49,10 +49,7 @@ export const StatsPayload = z.object({
   stretches: z.object({ n: z.int(), up: z.int() }),
   bestMonth: z.nullable(MonthChange), worstMonth: z.nullable(MonthChange),
   high: z.object({ close: z.number(), date: IsoDate, allTime: z.boolean() }), high52: Level, low52: Level,
-  threshold: z.number(),
-  /** A history shorter than five years: the threshold is its deepest fall's size rounded down to 5%, as 1.5 × its typical month would be beyond it (absent before 2026-12-12). */
-  capped: z.optional(z.boolean()),
-  swings: z.array(StatsSwing),
+  threshold: z.number(), swings: z.array(StatsSwing),
   /** The stretch after the latest extreme (drawn in plain ink), or null when the latest close is that extreme. */
   last: z.nullable(z.object({ kind: z.enum(['fall', 'rise']), from: IsoDate, fromClose: z.number(), size: z.number() })),
   deepestFall: StatsExtreme, largestRise: StatsExtreme,
