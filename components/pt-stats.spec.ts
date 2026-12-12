@@ -144,9 +144,17 @@ describe('pt-stats', () => {
     const label = (v: Awaited<ReturnType<typeof view>>) => v.el.querySelectorAll('.pt-stats-tile')[1]!.querySelectorAll('span')[1]!.textContent!.trim();
     expect(label(await view(base({ bigDaysPerYear: 0.4 })))).toBe('day a year it moved more than 5%');
     expect(label(await view(base({ bigDaysPerYear: 3.4 })))).toBe('days a year it moved more than 5%');
-    const flat = (await view(base({ beta: -0.04 }))).words;
-    expect(flat).toContain('moved 0.0% on average');
-    expect(flat).not.toContain('-0.0');
+    // a beta that rounds to 0.0 says it with the digits that make it true (growth loop, 2026-12-12: «0.0×», «AT&T moved 0.0%» on 19 pages, AT&T -0.029)
+    const tile = async (beta: number) => { const v = await view(base({ beta })); return [...v.el.querySelectorAll('.pt-stats-tile')[2]!.children].map((c) => c.textContent!.trim()).join(' '); };
+    expect(await tile(-0.0292)).toBe('-0.03× the market\'s daily moves (beta) When the S&P 500 moved 1%, Nvidia moved -0.03% on average, over two years');
+    expect(await tile(0.0391)).toBe('0.04× the market\'s daily moves (beta) When the S&P 500 moved 1%, Nvidia moved 0.04% on average, over two years');
+    expect(await tile(-0.004)).toBe('~0× the market\'s daily moves (beta): almost none When the S&P 500 moved 1%, Nvidia moved less than 0.01% either way on average, over two years');
+    // one decimal for every beta that does not round to 0.0, as before; never a minus before a zero
+    expect(await tile(-0.0458)).toContain('-0.05×');
+    expect(await tile(0.05)).toContain('0.1×');
+    expect(await tile(-0.06)).toContain('-0.1×');
+    expect(await tile(1.47)).toContain('1.5×');
+    for (const b of [-0.0292, -0.004, 0.0391]) expect(await tile(b)).not.toMatch(/-0\.0(?![1-9])|\b0\.0×|moved 0\.0%/);
     expect(words).not.toContain('8 months in 10');
     expect(words).toContain('Half the spread of its middle 80% of one-month moves');
     expect(el.querySelector('.pt-stats-swing')!.getAttribute('aria-label')).toBe('Nvidia in the last five years, with each fall and rise of 30% or more');
