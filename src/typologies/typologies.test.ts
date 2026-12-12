@@ -122,6 +122,9 @@ describe('metric catalogue, one source', () => {
     const { INSIDER_WINDOW_DAYS } = await import('./index');
     expect(METRIC_LABELS.insider_net.hint).toContain(`last ${INSIDER_WINDOW_DAYS} days`);
   });
+  it('no hint names a start year: each company\'s stored history starts where its own does (Sandisk, February 2025), never "since 2006" for all', () => {
+    for (const [k, m] of Object.entries(METRIC_LABELS)) expect(m.hint, k).not.toMatch(/\b(since|from) (19|20)\d\d\b/);
+  });
   it('the 52-week and all-time highs say what the nightly reads: traded intraday highs and lows, not closes', () => {
     for (const k of ['off_high', 'off_ath', 'range_52w'] as const) {
       expect(METRIC_LABELS[k].hint, k).toMatch(/intraday/);

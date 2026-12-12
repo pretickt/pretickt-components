@@ -86,7 +86,7 @@ export const METRIC_LABELS: Record<MetricKey, { label: string; unit: MetricItem[
   earnings_in: { label: 'Earnings in', unit: 'd', hint: 'Calendar days until the next scheduled earnings report (provider estimate until confirmed).' },
   news: { label: 'News', unit: '', hint: 'Stories published in the last session; each dot is one story, coloured by its sentiment as classified by AI.' },
   off_high: { label: 'Off 52w high', unit: '%', hint: 'Last close versus the highest intraday price of the last 52 weeks.' },
-  off_ath: { label: 'Off ATH', unit: '%', hint: 'Last close versus the highest intraday price in the stored history (since 2006), split-adjusted.' },
+  off_ath: { label: 'Off ATH', unit: '%', hint: 'Last close versus the highest intraday price in the stored history, split-adjusted.' },
   range_52w: { label: '52w range', unit: '$', hint: 'Where the last close sits between the lowest and highest intraday prices of the last 52 weeks.' },
   trend: { label: 'Trend', unit: '', hint: 'Market structure: higher highs and higher lows (bullish), lower highs and lower lows (bearish), or neither (sideways).' },
   trend_ma: { label: 'Above MAs', unit: '', hint: 'How many of the 20, 50, 100 and 200-day moving averages the last close is above.' },
