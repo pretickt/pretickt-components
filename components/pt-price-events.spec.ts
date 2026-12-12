@@ -61,6 +61,20 @@ describe('pt-price-events', () => {
     await press(r.f, r.el, '3M');
     expect(r.text()).toContain('over 3m');
   });
+  it('a series that starts after the range\'s first session names its own period: "since <its first date>", not "over 5y" (Sandisk, listed Feb 13, 2025)', async () => {
+    const five = priceSeriesDemo({ tickers: ['NVDA'], range: '5y', interval: '1d', rebase: false });
+    const young = [{ ticker: 'NVDA', points: five[0]!.points.slice(-460) }];
+    const first = young[0]!.points[0]!.t;
+    for (const range of ['5y', '2y'] as const) {
+      const text = unq(await html(young, events, range));
+      expect(text, range).toContain(`% since ${date(first)} ·`);
+      expect(text, range).not.toContain(`over ${range}`);
+    }
+    // the series covers the range: as before
+    const cover = unq(await html([{ ticker: 'NVDA', points: young[0]!.points.slice(-252) }], events, '1y'));
+    expect(cover).toContain('% over 1y ·');
+    expect(cover).not.toContain('since ');
+  });
   it('renders the range toggles with the current one pressed', async () => {
     const out = await html(series, events, '6m');
     expect(out).toContain('aria-pressed="true">6M<');

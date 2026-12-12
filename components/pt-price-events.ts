@@ -1,6 +1,6 @@
 /**
  * What happened to this stock's price, and which earnings, dividends, splits and analyst moves happened along the way?
- * @version 2.4.1
+ * @version 2.4.2
  * @evidence design of the fund pages, 2026-11-05, section 7: a fund's chart marks market events, not analyst actions
  * @evidence design of the sector pages, 2026-11-07, section 6: with `sector`, what its companies are worth over the year (our own sum, not an index), its 5 largest companies' reports
  * @evidence design of the fund pages, 2026-11-05: on a fund's chart a report is one of its holdings', and its tooltip names the company
@@ -11,7 +11,7 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { Pt } from '@pretickt/components/context';
 import { applyXViewport, applyYViewport, closeAt, FULL_VIEWPORT, isoDay, linePath, monthTicks, padTime, PtChart, PtTimeAxis, PtToggles, PtYAxis, type Viewport } from '@pretickt/components/ds';
 import { amount, date, money, num, pct, plainName, tip, usd } from '@pretickt/components/format';
-import { possessive, RANGES, type EventItem, type PriceBar, type RangeValue, type Sector } from '@pretickt/components/typologies';
+import { possessive, RANGE_SESSIONS, RANGES, type EventItem, type PriceBar, type RangeValue, type Sector } from '@pretickt/components/typologies';
 
 // Price labels sit in the right-hand strip you can grab to stretch the scale (beta / TradingView layout).
 export const W = 720, H = 260, L = 6, R = 46, T = 12, B = 24;
@@ -184,7 +184,9 @@ export class PtPriceEvents {
   protected readonly caption = computed(() => {
     const p = this.points(), s = this.sector();
     if (!p.length) return '';
-    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} over ${this.shown()}`, missing = this.events.value() ? '' : ' · Events not available';
+    // a series shorter than the range (a company listed since: the API sends the range's last sessions, fewer when it has fewer) names its own period
+    const period = !s && p.length < RANGE_SESSIONS[this.shown()] ? `since ${date(p[0]!.t)}` : `over ${this.shown()}`;
+    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} ${period}`, missing = this.events.value() ? '' : ' · Events not available';
     if (s) return `What ${possessive(s)} companies are worth: today's shares at each day's adjusted close, our own sum · ${usd(p.at(-1)!.c, { compact: true })} · ${change} · ${legendOf(SECTOR_KINDS)}${missing}`;
     return `Last close ${money(p.at(-1)!.c)} · ${change} · ${legendOf(this.fund() ? FUND_KINDS : COMPANY_KINDS)}${missing}`;
   });

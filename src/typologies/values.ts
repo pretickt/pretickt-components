@@ -4,6 +4,8 @@
  */
 export const RANGES = ['1m', '3m', '6m', '1y', '2y', '5y'] as const;
 export type RangeValue = (typeof RANGES)[number];
+/** The sessions a range holds: price-series@1 sends a ticker's last N bars (fewer when its history is shorter). */
+export const RANGE_SESSIONS: Record<RangeValue, number> = { '1m': 21, '3m': 63, '6m': 126, '1y': 252, '2y': 504, '5y': 1260 };
 
 /** |sentiment| at or below this is neutral (news dots, why-today). */
 export const SENTIMENT_FLAT = 0.15;
