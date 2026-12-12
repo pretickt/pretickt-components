@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.0.1
+ * @version 1.1.0
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -217,10 +217,13 @@ export class PtStats {
     const th = this.th(), when = (from: string, to: string) => `${monthYear(from)} → ${monthYear(to)}`;
     return (['fall', 'rise'] as const).map((kind) => {
       const ws = s.swings.filter((w) => w.kind === kind), last = ws.at(-1), x = kind === 'fall' ? s.deepestFall : s.largestRise;
+      // an extreme whose start is only the five years' opening is counted from their start, not from a high or a low (growth loop, 2026-12-12)
+      const start = x.opening === true, counted = start ? ', counted from the start of the five years' : '', b = start ? x.before : undefined;
       return { kind, title: `${kind === 'fall' ? 'Falls' : 'Rises'} of ${th} or more`, n: ws.length,
         typical: pct(median(ws.map((w) => w.size))), took: span(median(ws.map((w) => w.sessions))),
-        extremeLabel: kind === 'fall' ? 'Deepest from a high' : 'Largest from a low', extreme: pct(x.size),
-        extremeWhen: kind === 'fall' ? `${when(x.from, x.to)}, ${x.back ? `back by ${monthYear(x.back)}` : 'not back yet'}` : when(x.from, x.to),
+        extremeLabel: kind === 'fall' ? (start ? 'Deepest' : 'Deepest from a high') : start ? 'Largest' : 'Largest from a low', extreme: pct(x.size),
+        extremeWhen: kind === 'fall' ? `${when(x.from, x.to)}${counted}, ${x.back ? `back by ${monthYear(x.back)}` : 'not back yet'}${b && b.size < x.size ? `; from the high of ${date(b.from)}: ${pct(b.size)}` : ''}`
+          : `${when(x.from, x.to)}${counted}`,
         latest: last ? pct(last.size) : '', latestWhen: last ? `${when(last.from, last.to)}${last.open ? ', so far' : ''}${kind === 'fall' ? (last.back ? `, back by ${monthYear(last.back)}` : ', not back yet') : ''}` : '' };
     });
   });

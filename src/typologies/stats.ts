@@ -19,7 +19,21 @@ export const StatsSwing = z.object({
   /** Its end is the latest extreme, not yet confirmed by a move of the threshold back. */
   open: z.boolean(),
 });
-export const StatsExtreme = z.object({ size: z.number(), from: IsoDate, to: IsoDate, back: z.nullable(IsoDate) });
+const Extreme = z.object({ size: z.number(), from: IsoDate, to: IsoDate, back: z.nullable(IsoDate) });
+export const StatsExtreme = z.object({
+  ...Extreme.shape,
+  /**
+   * Its start is only the window's opening, not a high (a fall) or a low (a rise): inside the five years the price never moved the
+   * threshold into it, and the closes the nightly reads before them hold one beyond it — the stock was already falling (or rising). Only
+   * true when present; absent before 2026-12-12 (growth loop).
+   */
+  opening: z.optional(z.boolean()),
+  /**
+   * A deepest fall at the opening only: the deepest fall from a higher close among the rows the nightly reads before the five years (a
+   * high of them, not their first), down to a close in the window, when it is deeper than the window's own.
+   */
+  before: z.optional(Extreme),
+});
 const Year = z.object({ year: z.int(), change: z.number(), soFar: z.boolean() });
 const MonthChange = z.object({ month: Month, change: z.number() });
 const Level = z.object({ close: z.number(), date: IsoDate });

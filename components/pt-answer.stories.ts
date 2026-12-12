@@ -1,9 +1,12 @@
 /** pt-answer: each page's question answered first, on demo data and on www's, and the answer when a company has no target. */
-import type { Analysts } from '@pretickt/components/typologies';
+import type { Analysts, Stats } from '@pretickt/components/typologies';
 import { demo, story } from '../src/stories/story';
 import { PtAnswer } from './pt-answer';
 
 const nvda = demo<Analysts>('analysts@1', { ticker: 'NVDA', window: '1y' });
+const stats = demo<Stats>('stats@1', { ticker: 'NVDA' });
+// a deepest fall at the five years' opening, with the fall from a higher close just before them
+const opening: Stats = { ...stats, deepestFall: { ...stats.deepestFall, opening: true, before: { size: -0.43, from: '2021-11-22', to: stats.deepestFall.to, back: null } } };
 
 export const stories = [
   story(PtAnswer, { name: 'Forecast: the hub (demo)', inputs: { topic: 'forecast', ticker: 'NVDA' } }),
@@ -28,6 +31,7 @@ export const stories = [
   story(PtAnswer, { name: 'No split on record', inputs: { topic: 'stock-split', ticker: 'NVDA' }, data: { 'events@1': { asOf: '2026-10-16', items: [] } } }),
   // a company's history page (/stocks/<t>/history/)
   story(PtAnswer, { name: 'History (demo)', inputs: { topic: 'history', ticker: 'NVDA' } }),
+  story(PtAnswer, { name: 'History: deepest fall at the opening', inputs: { topic: 'history', ticker: 'NVDA' }, data: { 'stats@1': opening } }),
   story(PtAnswer, { name: 'www: TSLA history', inputs: { topic: 'history', ticker: 'TSLA' }, live: true }),
   story(PtAnswer, { name: 'Earnings on a day with none', inputs: { topic: 'earnings-day', start: '2026-10-24' }, data: { 'events@1': { asOf: '2026-10-16', items: [] } } }),
   story(PtAnswer, { name: 'www: forecast, NVDA', inputs: { topic: 'forecast', ticker: 'NVDA' }, live: true }),

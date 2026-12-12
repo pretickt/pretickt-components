@@ -50,6 +50,24 @@ describe('pt-stats', () => {
     expect(el.querySelectorAll('.pt-stats-rise')).toHaveLength(3);
   });
 
+  it('a deepest fall or largest rise whose start is only the five years\' opening says so, not «from a high» / «from a low»; a higher close just before them, a second figure', async () => {
+    const s = base(), card = (v: Awaited<ReturnType<typeof view>>, k: 0 | 1) => {
+      const d = v.el.querySelectorAll('.pt-stats-twin > div')[k]!;
+      return [...d.querySelectorAll('dt')].map((x, i) => `${x.textContent!.trim()}: ${d.querySelectorAll('dd')[i]!.textContent!.replace(/\s+/g, ' ').trim()}`)[2];
+    };
+    // statistics stored before the nightly knows (no `opening`): as before
+    const old = await view(s);
+    expect(card(old, 0)).toBe('Deepest from a high: -36.0%Dec 2021 → Jul 2022, back by Feb 2023');
+    expect(card(old, 1)).toBe('Largest from a low: +115.1%Nov 2023 → Jul 2026');
+    const opening = await view(base({ deepestFall: { ...s.deepestFall, opening: true } }));
+    expect(card(opening, 0)).toBe('Deepest: -36.0%Dec 2021 → Jul 2022, counted from the start of the five years, back by Feb 2023');
+    expect(opening.words).not.toContain('Deepest from a high');
+    const before = await view(base({ deepestFall: { ...s.deepestFall, opening: true, before: { size: -0.412, from: '2021-11-22', to: s.deepestFall.to, back: null } } }));
+    expect(card(before, 0)).toBe('Deepest: -36.0%Dec 2021 → Jul 2022, counted from the start of the five years, back by Feb 2023; from the high of Nov 22, 2021: -41.2%');
+    const up = await view(base({ largestRise: { ...s.largestRise, opening: true } }));
+    expect(card(up, 1)).toBe('Largest: +115.1%Nov 2023 → Jul 2026, counted from the start of the five years');
+  });
+
   it('no swing beyond the threshold: both cards say none, never one side alone', async () => {
     const { el, words } = await view(base({ swings: [] }));
     expect(el.querySelectorAll('.pt-stats-twin > div')).toHaveLength(2);
