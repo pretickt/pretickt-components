@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.1.0
+ * @version 1.1.1
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -11,6 +11,8 @@ import { date, money, pct, plainName, tip } from '@pretickt/components/format';
 import type { Stats, StatsSwing } from '@pretickt/components/typologies';
 
 const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, r: 46, t: 22, b: 44 };
+/** The swing labels' font size in chart units: 10 on a wide screen, 17 on a phone (ds.css .pt-stats-lab, below 40rem: about 10 px at 360–390 px). */
+export const LAB_FS = { wide: 10, phone: 17 } as const;
 
 /** "Nov 2021" from an ISO date. */
 export const monthYear = (iso: string) => date(iso).replace(/ \d+,/, '');
@@ -18,6 +20,8 @@ const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one
 const median = (xs: number[]) => { if (!xs.length) return NaN; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
 /** How long a move took, in words: weeks under two months, else months. */
 export const span = (sessions: number) => (sessions < 42 ? `about ${many(Math.max(1, Math.round(sessions / 5)), 'week')}` : `about ${many(Math.round(sessions / 21), 'month')}`);
+/** A swing's months: "Oct 2026 → Nov 2026", or "in Nov 2026" when it starts and ends in one month. */
+export const span2 = (from: string, to: string) => (monthYear(from) === monthYear(to) ? `in ${monthYear(to)}` : `${monthYear(from)} → ${monthYear(to)}`);
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const fewer = (x: number) => (x < 1 ? 'fewer than 1' : String(Math.round(x)));
 /** One decimal, a figure that rounds to zero without its minus sign (a beta of -0.04 is «0.0», never «-0.0»). */
@@ -37,6 +41,35 @@ export function yearBars(s: Pick<Stats, 'years' | 'spy'>) {
   }) };
 }
 
+/** A label's box in chart units: monospace, 0.6 em a character, 0.8 em above its baseline to 0.2 em below, centred on `x`; 1 unit apart. */
+const box = (text: string, x: number, y: number, fs: number) => { const w = (text.length * 0.6 * fs) / 2 + 0.5; return { x1: x - w, x2: x + w, y1: y - 0.8 * fs - 0.5, y2: y + 0.2 * fs + 0.5 }; };
+type Box = ReturnType<typeof box>;
+const touch = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+/**
+ * Where the swings' labels go (growth loop, 2026-12-12: Nvidia's «+154%» and «+31%» on top of each other at the right edge): each above a
+ * rise's turn or below a fall's, as always; one that would touch a label placed before it goes to the other side of its turn, then further
+ * out, the nearest free place first, inside the chart. The main labels (the only ones a phone shows) are placed first, at the phone's size;
+ * the others after them at the wide size. Only the latest swing's label may be left out, when no place is free: the table under the chart
+ * prints its figure as "Latest". `null` = left out.
+ */
+export function placeLabels(labs: readonly { text: string; x: number; turn: number; up: boolean; main: boolean }[]): (number | null)[] {
+  const lo = 14, hi = SH - SM.b + 16, out: (number | null)[] = labs.map(() => null), placed: { i: number; y: number }[] = [];
+  const order = [...labs.keys()].sort((a, b) => Number(labs[b]!.main) - Number(labs[a]!.main) || a - b);
+  for (const i of order) {
+    const l = labs[i]!, fs = l.main ? LAB_FS.phone : LAB_FS.wide, above = l.turn - 8, below = l.turn + 15;
+    const free = (y: number) => placed.every((p) => { const o = labs[p.i]!, f = l.main && o.main ? LAB_FS.phone : LAB_FS.wide;
+      return !touch(box(l.text, l.x, y, f), box(o.text, o.x, p.y, f)); });
+    const near = l.up ? [above, below] : [below, above], tries = near.map((y) => Math.max(lo, Math.min(hi, y)));
+    for (let k = 2; k <= hi; k += 2) tries.push(...near.map((y, j) => y + ((l.up ? j === 0 : j === 1) ? -k : k)).filter((y) => y >= lo && y <= hi));
+    const y = tries.find(free);
+    if (y === undefined && i === labs.length - 1) continue;
+    out[i] = y ?? tries[0]!;
+    placed.push({ i, y: out[i]! });
+  }
+  return out;
+}
+
 /** The five years on a log scale: the whole path in plain ink, each swing over it in its tone, the turns marked and labelled. */
 export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'largestRise'>) {
   const pts = s.path;
@@ -53,13 +86,14 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
   // three price levels at round values across the range
   const levels = [0.15, 0.5, 0.85].map((f) => { const v = Math.exp(lo + (hi - lo) * f), p = 10 ** Math.floor(Math.log10(v)); return Math.round(v / p) * p; })
     .filter((v, i, a) => a.indexOf(v) === i);
+  const ly = placeLabels(s.swings.map((w) => ({ text: pct(w.size, 0), x: Math.max(SM.l + 18, Math.min(SW - SM.r - 18, x(w.to))), turn: y(w.toClose), up: w.kind === 'rise', main: main.has(w) })));
   const years: { label: string; x: string }[] = [];
   for (let yr = Number(pts[0]!.t.slice(0, 4)) + 1; yr <= Number(pts.at(-1)!.t.slice(0, 4)); yr++) years.push({ label: String(yr), x: x(`${yr}-01-01`).toFixed(1) });
   return {
     all: line(pts[0]!.t, pts.at(-1)!.t),
-    swings: s.swings.map((w) => {
+    swings: s.swings.map((w, i) => {
       const up = w.kind === 'rise', lx = Math.max(SM.l + 18, Math.min(SW - SM.r - 18, x(w.to)));
-      return { ...w, d: line(w.from, w.to), cx: x(w.to).toFixed(1), cy: y(w.toClose).toFixed(1), lx: lx.toFixed(1), ly: (up ? Math.max(14, y(w.toClose) - 8) : Math.min(SH - SM.b + 16, y(w.toClose) + 15)).toFixed(1),
+      return { ...w, d: line(w.from, w.to), cx: x(w.to).toFixed(1), cy: y(w.toClose).toFixed(1), lx: lx.toFixed(1), ly: ly[i] == null ? null : ly[i]!.toFixed(1),
         main: main.has(w), tip: tip({ [up ? 'A rise' : 'A fall']: pct(w.size), From: `${money(w.fromClose)} (${monthYear(w.from)})`, To: `${money(w.toClose)} (${monthYear(w.to)})${w.open ? ', so far' : ''}`,
           Took: span(w.sessions), ...(up ? {} : { Back: w.back ? monthYear(w.back) : 'not yet' }) }) };
     }),
@@ -126,7 +160,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
                 <path [class]="w.kind === 'fall' ? 'pt-stats-fall' : 'pt-stats-rise'" [attr.d]="w.d" />
                 <path class="pt-stats-hitline" [attr.d]="w.d" [attr.data-tip]="w.tip" />
                 <circle class="pt-stats-pivot" [attr.cx]="w.cx" [attr.cy]="w.cy" r="3" />
-                <text class="pt-stats-lab" [class.pt-stats-lab-minor]="!w.main" [attr.x]="w.lx" [attr.y]="w.ly" text-anchor="middle">{{ pct(w.size, 0) }}</text>
+                @if (w.ly !== null) {<text class="pt-stats-lab" [class.pt-stats-lab-minor]="!w.main" [attr.x]="w.lx" [attr.y]="w.ly" text-anchor="middle">{{ pct(w.size, 0) }}</text>}
               }
               <circle class="pt-stats-now" [attr.cx]="c.now.cx" [attr.cy]="c.now.cy" r="4" />
             </svg>
@@ -214,7 +248,7 @@ export class PtStats {
   protected readonly twins = computed(() => {
     const s = this.stats.value();
     if (!s) return [];
-    const th = this.th(), when = (from: string, to: string) => `${monthYear(from)} → ${monthYear(to)}`;
+    const th = this.th(), when = span2;
     return (['fall', 'rise'] as const).map((kind) => {
       const ws = s.swings.filter((w) => w.kind === kind), last = ws.at(-1), x = kind === 'fall' ? s.deepestFall : s.largestRise;
       // an extreme whose start is only the five years' opening is counted from their start, not from a high or a low (growth loop, 2026-12-12)

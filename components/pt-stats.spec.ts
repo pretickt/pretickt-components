@@ -1,5 +1,6 @@
-import { statsDemo, type Stats } from '../src/typologies';
-import { PtStats } from './pt-stats';
+import { statsDemo, type Stats, type StatsSwing } from '../src/typologies';
+import { pct } from '../src/ds/format';
+import { PtStats, swingChart, LAB_FS } from './pt-stats';
 import { basics, render, withData } from './_spec';
 
 const base = (o: Partial<Stats> = {}): Stats => ({ ...statsDemo({ ticker: 'NVDA' }), ...o });
@@ -66,6 +67,39 @@ describe('pt-stats', () => {
     expect(card(before, 0)).toBe('Deepest: -36.0%Dec 2021 → Jul 2022, counted from the start of the five years, back by Feb 2023; from the high of Nov 22, 2021: -41.2%');
     const up = await view(base({ largestRise: { ...s.largestRise, opening: true } }));
     expect(card(up, 1)).toBe('Largest: +115.1%Nov 2023 → Jul 2026, counted from the start of the five years');
+  });
+
+  it('a swing that starts and ends in one month reads once: «in Sep 2026», never «Sep 2026 → Sep 2026»', async () => {
+    const s = base(), last = s.swings.at(-1)!;
+    const quick = { ...last, from: '2026-09-21', to: '2026-09-24', sessions: 3, open: true };
+    const v = await view(base({ swings: [...s.swings.slice(0, -1), { ...last, open: false }, { ...s.swings.at(-2)!, from: last.to, to: '2026-09-21', open: false }, quick] }));
+    const rises = v.el.querySelectorAll('.pt-stats-twin > div')[1]!;
+    expect(rises.querySelectorAll('dd')[3]!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${pct(quick.size)}in Sep 2026, so far`);
+    expect(v.words).not.toMatch(/(\w{3} \d{4}) → \1/);
+  });
+
+  it('the chart\'s labels never touch: all of them at the wide size, the main ones at the phone\'s; only the latest swing\'s may go, its figure in the table', () => {
+    // made up: the largest rise to 142, a fall of 40% weeks later and a rise back to 135 — the two rises' labels on top of each other before 2026-12-12
+    const s = base(), path = [...s.path.filter((p) => p.t <= '2026-07-09'), { t: '2026-07-31', c: 110 }, { t: '2026-08-20', c: 85.2 }, { t: '2026-08-25', c: 135 }, { t: '2026-09-30', c: 128 }];
+    const sw = (kind: 'fall' | 'rise', from: string, to: string, fromClose: number, toClose: number, open = false): StatsSwing =>
+      ({ kind, from, to, fromClose, toClose, size: toClose / fromClose - 1, sessions: 20, back: null, first: false, open });
+    const swings = [...s.swings.slice(0, -1), { ...s.swings.at(-1)!, to: '2026-07-09', toClose: 142, open: false },
+      sw('fall', '2026-07-09', '2026-08-20', 142, 85.2), sw('rise', '2026-08-20', '2026-08-25', 85.2, 135, true)];
+    const box = (text: string, x: number, y: number, fs: number) => { const w = text.length * 0.6 * fs; return { x1: x - w / 2, x2: x + w / 2, y1: y - 0.8 * fs, y2: y + 0.2 * fs }; };
+    const touch = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+    const pairs = (c: NonNullable<ReturnType<typeof swingChart>>, mainOnly: boolean, fs: number) => {
+      const ls = c.swings.filter((w) => w.ly !== null && (!mainOnly || w.main)).map((w) => ({ w, b: box(pct(w.size, 0), Number(w.lx), Number(w.ly), fs) }));
+      return ls.flatMap((a, i) => ls.slice(i + 1).filter((b) => touch(a.b, b.b)).map((b) => `${pct(a.w.size, 0)} / ${pct(b.w.size, 0)}`));
+    };
+    for (const p of [{ swings, path }, { swings, path: path.slice(0, -1) }, s]) {   // the crowded end inside the chart, at its right edge, the demo
+      const c = swingChart({ ...s, ...p })!;
+      expect(pairs(c, false, LAB_FS.wide)).toEqual([]);
+      expect(pairs(c, true, LAB_FS.phone)).toEqual([]);
+      expect(c.swings.slice(0, -1).every((w) => w.ly !== null)).toBe(true);
+    }
+    // a label that has room stays where it always was: above a rise's turn, below a fall's
+    const demo = swingChart(s)!;
+    expect(demo.swings.map((w) => Math.round(Number(w.ly) - Number(w.cy)))).toEqual(s.swings.map((w) => (w.kind === 'rise' ? -8 : 15)));
   });
 
   it('no swing beyond the threshold: both cards say none, never one side alone', async () => {

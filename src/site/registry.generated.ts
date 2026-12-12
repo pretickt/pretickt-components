@@ -26,7 +26,7 @@ import { PtWhyToday } from '../../components/pt-why-today';
 
 /** Every component: its version, and props it can render with (the build renders each once before any page, see warmUp). */
 export const REGISTRY: Record<string, { version: string; sample: Record<string, unknown> }> = {
-  'pt-answer': { version: '1.12.0', sample: {} },
+  'pt-answer': { version: '1.12.1', sample: {} },
   'pt-basket': { version: '1.3.1', sample: {} },
   'pt-calendar': { version: '3.4.1', sample: { month: '2026-09' } },
   'pt-company-card': { version: '1.4.0', sample: { ticker: 'NVDA' } },
@@ -43,7 +43,7 @@ export const REGISTRY: Record<string, { version: string; sample: Record<string, 
   'pt-price-target': { version: '2.7.2', sample: {} },
   'pt-quality': { version: '0.3.1', sample: { ticker: 'NVDA' } },
   'pt-screen': { version: '2.7.1', sample: {} },
-  'pt-stats': { version: '1.1.0', sample: { ticker: 'NVDA' } },
+  'pt-stats': { version: '1.1.1', sample: { ticker: 'NVDA' } },
   'pt-technicals': { version: '1.2.0', sample: { ticker: 'NVDA' } },
   'pt-value': { version: '1.2.0', sample: { ticker: 'NVDA' } },
   'pt-why-today': { version: '2.4.0', sample: { ticker: 'NVDA' } },

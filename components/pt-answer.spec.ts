@@ -310,6 +310,8 @@ describe('pt-answer', () => {
       'From its high close of Nov 29, 2021, just before the five years, it was -66.3%.');
     expect(await say({ ...opening, deepestFall: { ...opening.deepestFall, before: { size: -0.7, from: '2021-11-29', to: '2022-11-03', back: null } } })).toContain(
       'From its high close of Nov 29, 2021, just before the five years, it was -70.0% (to Nov 2022).');
+    // a fall inside one month reads once
+    expect(await say({ ...base, deepestFall: { size: -0.3, from: '2026-11-03', to: '2026-11-20', back: null } })).toContain('Its deepest fall from a high was -30.0% (in Nov 2026), not made back yet.');
   });
   it('a company\'s stock splits (`stock-split`): the last one in words, the next if announced, every one on record and what one share became', async () => {
     const company = { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', industry: 'Semiconductors', logo: null };
