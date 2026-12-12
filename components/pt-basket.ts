@@ -1,7 +1,7 @@
 /**
  * What does the whole fund, or the whole sector, say: why it moved and who moved it, what it holds, what analysts say of its companies, how they read on the business.
  * Every figure says how much of the fund or the sector it rests on, and a fund we cover under 80% shows none of them. Facts only, never a yes or a no.
- * @version 1.3.0
+ * @version 1.3.1
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a company's link answers the click's ask with its weight, move and points
  * @evidence Romeo, 2026-11-05: «voglio creare una pagina con price target preso dalle aziende del paniere e mediato, consensus preso dalle aziende e sommato, is good to buy mediato»
  * @evidence DataForSEO round 17 (US, per month, over 87 ETFs): `{etf} holdings` 123k, market-level "why is it down" 265k, `{etf} price target` 3,550, `is {etf} a good investment` (launch/data/17-summary.json)
@@ -91,6 +91,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
               <p class="pt-note">We cover {{ level(f.coverage, 0) }} of this fund. Weights recomputed at the last close.</p>
               @if (f.stale) {<p class="pt-note">This fund publishes its holdings less often; the list may be a few weeks old.</p>}
               @if (f.note) {<p class="pt-note">{{ f.note }}</p>}
+              @if (unlisted(); as n) {<p class="pt-note">Its {{ n === 1 ? 'smallest holding' : n + ' smallest holdings' }} without a page on pretickt {{ n === 1 ? 'is' : 'are' }} not listed.</p>}
             }
             <div class="pt-table-wrap">
               <table class="pt-table" [class.pt-bk-dated]="dated()">
@@ -114,7 +115,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
                 </tbody>
               </table>
             </div>
-            @if (more()) {<div class="pt-more"><button type="button" class="pt-more-btn" (click)="all.set(true)">Show all {{ b.holdings.length }}</button></div>}
+            @if (more()) {<div class="pt-more"><button type="button" class="pt-more-btn" (click)="all.set(true)">Show all {{ b.holdings.length }}{{ unlisted() ? ' listed' : '' }}</button></div>}
           </section>
         }
         @case ('analysts') {
@@ -214,6 +215,8 @@ export class PtBasket {
   protected readonly sec = computed(() => { const b = this.data(); return b && isSector(b) ? b : null; });
   protected readonly pf = computed(() => { const b = this.data(); return b && isPortfolio(b) ? b : null; });
   protected readonly fund = computed(() => { const b = this.data(); return b && !isSector(b) && !isPortfolio(b) ? b : null; });
+  /** A fund's holdings its list leaves out: the nightly lists the companies on the site and the 50 largest of the others, and counts them all. */
+  protected readonly unlisted = computed(() => { const f = this.fund(); return f && f.fund.holdings != null ? Math.max(0, f.fund.holdings - f.holdings.length) : 0; });
   protected readonly whole = computed(() => { const p = this.pf(); return p ? (p.kind === 'watchlist' ? 'list' : 'portfolio') : this.sector() ? 'sector' : 'fund'; });
   /** What a figure rests on a share of: "the fund", "the sector", "your portfolio", "the list". */
   protected readonly of = computed(() => (this.whole() === 'portfolio' ? 'your portfolio' : `the ${this.whole()}`));

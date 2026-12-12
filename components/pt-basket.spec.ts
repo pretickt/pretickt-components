@@ -97,6 +97,19 @@ describe('pt-basket', () => {
       expect(r.el.querySelectorAll('tbody tr')).toHaveLength(30);
       expect([...r.el.querySelectorAll('button')].map((b) => b.textContent!.trim())).not.toContain('Show all 30');
     });
+    it('a fund with more holdings than its list (the smallest not on pretickt are left out) says so, and the button counts the rows it lists (SCHD: 98 holdings, 97 listed)', async () => {
+      const big: Basket = { ...many, fund: { ...many.fund, holdings: 31 } };
+      const r = await section('holdings', big);
+      expect(r.text()).toContain('Its smallest holding without a page on pretickt is not listed.');
+      await press(r.f, r.el, 'Show all 30 listed');
+      expect(r.el.querySelectorAll('tbody tr')).toHaveLength(30);
+      const three = await section('holdings', { ...many, fund: { ...many.fund, holdings: 33 } });
+      expect(three.text()).toContain('Its 3 smallest holdings without a page on pretickt are not listed.');
+      // every holding listed: no line, the button as before
+      const whole = await section('holdings', { ...many, fund: { ...many.fund, holdings: 30 } });
+      expect(whole.text()).not.toContain('not listed');
+      expect([...whole.el.querySelectorAll('button')].map((b) => b.textContent!.trim())).toContain('Show all 30');
+    });
     it('no button when all fit', async () => expect((await section('holdings')).el.querySelector('button')).toBeNull());
     it('a company not on the site shows name and weight, no link', async () => {
       const row = [...(await section('holdings')).el.querySelectorAll('tbody tr')].at(-1)!;

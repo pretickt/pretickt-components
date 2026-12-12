@@ -25,6 +25,7 @@ export const stories = [
   ...each('Under 80%', low),
   story(PtBasket, { name: 'A file weeks old, with a note', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': { ...smh, stale: true, note: 'Part of this fund\'s return comes from options, which the target does not see.' } } }),
   story(PtBasket, { name: 'Sixty holdings, long names', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': crowded } }),
+  story(PtBasket, { name: 'More holdings than listed: the smallest without a page left out (SCHD: 98, 97 listed)', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': { ...crowded, fund: { ...crowded.fund, holdings: 61 } } } }),
   story(PtBasket, { name: 'Questions that do not read across the fund', inputs: { ticker: 'SMH', section: 'questions' }, data: { 'basket@1': notComparable } }),
   story(PtBasket, { name: 'Market open: the moves at the delayed prices', inputs: { ticker: 'SMH', section: 'moves' }, data: { 'basket@1': smh }, providers: open }),
   story(PtBasket, { name: 'No good file in 7 days', inputs: { ticker: 'SMH', section: 'analysts' }, data: { 'basket@1': { ...low, coverage: 0.99 } } }),
