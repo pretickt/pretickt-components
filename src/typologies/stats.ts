@@ -23,9 +23,9 @@ const Extreme = z.object({ size: z.number(), from: IsoDate, to: IsoDate, back: z
 export const StatsExtreme = z.object({
   ...Extreme.shape,
   /**
-   * Its start is only the window's opening, not a high (a fall) or a low (a rise): inside the five years the price never moved the
-   * threshold into it, and the closes the nightly reads before them hold one beyond it — the stock was already falling (or rising). Only
-   * true when present; absent before 2026-12-12 (growth loop).
+   * Its start is only the window's opening, not a high (a fall) or a low (a rise): among the five years' first five sessions, and the
+   * closes the nightly reads before them hold one beyond it — the stock was already falling (or rising). Only true when present; absent
+   * before 2026-12-12 (growth loop).
    */
   opening: z.optional(z.boolean()),
   /**

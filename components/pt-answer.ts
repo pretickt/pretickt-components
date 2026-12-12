@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.12.1
+ * @version 1.12.2
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -234,7 +234,7 @@ export class PtAnswer {
     // a fall whose start is only the five years' opening is counted from their start, not from a high (growth loop, 2026-12-12)
     const start = f.opening === true, b = start ? f.before : undefined;
     const fall = f.size < 0 ? ` Its deepest fall${start ? ', counted from the start of the five years,' : ' from a high'} was ${pct(f.size)} (${my(f.from) === my(f.to) ? `in ${my(f.to)}` : `${my(f.from)} → ${my(f.to)}`}), ${f.back ? `made back by ${my(f.back)}` : 'not made back yet'}.` +
-      (b && b.size < f.size ? ` From its high close of ${date(b.from)}, just before the five years, it was ${pct(b.size)}${b.to === f.to ? '' : ` (to ${my(b.to)})`}.` : '') : '';
+      (b && b.size < f.size ? ` From its high close of ${date(b.from)}, before the five years, it was ${pct(b.size)}${b.to === f.to ? '' : ` (to ${my(b.to)})`}.` : '') : '';
     return say`${n} closed a month higher ${up} times out of ${s.months.length} ${win}. ${where}${fall}`;
   }
 

@@ -5,7 +5,7 @@ import { PtAnswer } from './pt-answer';
 
 const nvda = demo<Analysts>('analysts@1', { ticker: 'NVDA', window: '1y' });
 const stats = demo<Stats>('stats@1', { ticker: 'NVDA' });
-// a deepest fall at the five years' opening, with the fall from a higher close just before them
+// a deepest fall at the five years' opening, with the fall from a higher close before them
 const opening: Stats = { ...stats, deepestFall: { ...stats.deepestFall, opening: true, before: { size: -0.43, from: '2021-11-22', to: stats.deepestFall.to, back: null } } };
 
 export const stories = [

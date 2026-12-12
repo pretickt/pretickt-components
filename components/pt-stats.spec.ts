@@ -51,7 +51,7 @@ describe('pt-stats', () => {
     expect(el.querySelectorAll('.pt-stats-rise')).toHaveLength(3);
   });
 
-  it('a deepest fall or largest rise whose start is only the five years\' opening says so, not «from a high» / «from a low»; a higher close just before them, a second figure', async () => {
+  it('a deepest fall or largest rise whose start is only the five years\' opening says so, not «from a high» / «from a low»; a higher close before them, a second figure', async () => {
     const s = base(), card = (v: Awaited<ReturnType<typeof view>>, k: 0 | 1) => {
       const d = v.el.querySelectorAll('.pt-stats-twin > div')[k]!;
       return [...d.querySelectorAll('dt')].map((x, i) => `${x.textContent!.trim()}: ${d.querySelectorAll('dd')[i]!.textContent!.replace(/\s+/g, ' ').trim()}`)[2];

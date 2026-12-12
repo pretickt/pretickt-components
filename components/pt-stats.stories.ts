@@ -1,4 +1,4 @@
-/** pt-stats: the demo, a deepest fall at the five years' opening with a higher close just before them, a crowded end (labels that would touch, a rise inside one month), a short history without beta, a short and wild one (its first year from its listing, the threshold capped at its deepest fall), a calm stock with no swing, betas that round to 0.0, www's TSLA, KO and NVDA, not available. */
+/** pt-stats: the demo, a deepest fall at the five years' opening with a higher close before them, a crowded end (labels that would touch, a rise inside one month), a short history without beta, a short and wild one (its first year from its listing, the threshold capped at its deepest fall), a calm stock with no swing, betas that round to 0.0, www's TSLA, KO and NVDA, not available. */
 import type { Stats, StatsSwing } from '@pretickt/components/typologies';
 import { demo as demoOf, story } from '../src/stories/story';
 import { PtStats } from './pt-stats';
@@ -21,7 +21,7 @@ const calm: Stats = { ...demo, threshold: 0.1, swings: [], last: null };
 
 export const stories = [
   story(PtStats, { name: 'Demo: three falls and three rises', inputs: { ticker: 'NVDA' } }),
-  story(PtStats, { name: 'Deepest fall at the opening, a higher close just before', inputs: { ticker: 'NVDA' }, data: { 'stats@1': before } }),
+  story(PtStats, { name: 'Deepest fall at the opening, a higher close before', inputs: { ticker: 'NVDA' }, data: { 'stats@1': before } }),
   story(PtStats, { name: 'A crowded end: labels apart, a rise inside one month', inputs: { ticker: 'NVDA' }, data: { 'stats@1': crowded } }),
   story(PtStats, { name: 'A short history: since its listing, no beta', inputs: { ticker: 'NVDA' }, data: { 'stats@1': short } }),
   story(PtStats, { name: 'A short, wild history: first year from its listing, threshold capped', inputs: { ticker: 'NVDA' }, data: { 'stats@1': wild } }),

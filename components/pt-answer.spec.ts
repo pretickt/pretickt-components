@@ -292,7 +292,7 @@ describe('pt-answer', () => {
       'Its deepest fall from a high was -73.5% (Nov 2021 → Jan 2023), not made back yet.');
     expect(await text({ topic: 'history', ticker: 'NVDA' }, { 'stats@1': null, 'company@1': company })).toBe('');
   });
-  it('a company\'s history (`history`): a deepest fall whose start is only the five years\' opening is not «from a high» — counted from their start, with the fall from a higher close just before them when the statistics carry it', async () => {
+  it('a company\'s history (`history`): a deepest fall whose start is only the five years\' opening is not «from a high» — counted from their start, with the fall from a higher close before them when the statistics carry it', async () => {
     const company = { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', industry: 'Semiconductors', logo: null };
     const months = Array.from({ length: 59 }, (_, i) => ({ month: `20${22 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`, change: i < 37 ? 0.01 : -0.01 }));
     // www's NVDA of 2026-12-11: the window opens on Dec 6, 2021, already falling from Nov 29; the deepest fall's «high» is its second close
@@ -307,9 +307,9 @@ describe('pt-answer', () => {
     // the nightly's rows before the window hold the higher close of Nov 29, 2021: its fall, a second figure
     expect(await say({ ...opening, deepestFall: { ...opening.deepestFall, before: { size: -0.66305, from: '2021-11-29', to: '2022-10-14', back: '2023-05-25' } } })).toBe(
       `${lead}Its deepest fall, counted from the start of the five years, was -65.4% (Dec 2021 → Oct 2022), made back by May 2023. ` +
-      'From its high close of Nov 29, 2021, just before the five years, it was -66.3%.');
+      'From its high close of Nov 29, 2021, before the five years, it was -66.3%.');
     expect(await say({ ...opening, deepestFall: { ...opening.deepestFall, before: { size: -0.7, from: '2021-11-29', to: '2022-11-03', back: null } } })).toContain(
-      'From its high close of Nov 29, 2021, just before the five years, it was -70.0% (to Nov 2022).');
+      'From its high close of Nov 29, 2021, before the five years, it was -70.0% (to Nov 2022).');
     // a fall inside one month reads once
     expect(await say({ ...base, deepestFall: { size: -0.3, from: '2026-11-03', to: '2026-11-20', back: null } })).toContain('Its deepest fall from a high was -30.0% (in Nov 2026), not made back yet.');
   });
