@@ -1,6 +1,6 @@
 /**
  * How does this stock look at a glance on the numbers investors check first?
- * @version 2.1.0
+ * @version 2.1.1
  * @evidence beta: the badge strip of the company page (25-metric catalogue)
  * @evidence video badges (pretickt-shorts DailyBrief)
  */

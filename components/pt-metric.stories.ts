@@ -1,4 +1,4 @@
-/** pt-metric: badge strips of the catalogue, www's real values, entries a newer API may send, an empty answer. */
+/** pt-metric: badge strips of the catalogue, www's real values, a fall of almost all, entries a newer API may send, an empty answer. */
 import { METRIC_KEYS, type MetricItem } from '@pretickt/components/typologies';
 import { demo, story } from '../src/stories/story';
 import { getTypology } from '../src/typologies';
@@ -15,6 +15,9 @@ export const stories = [
   story(PtMetric, { name: 'www: XOM, technicals', inputs: { ticker: 'XOM', metrics: ['trend', 'rsi14', 'macd', 'bollinger', 'support', 'resistance', 'atr_pct', 'volume_ratio'] }, live: true }),
   story(PtMetric, { name: 'Entries a newer API may send', inputs: { ticker: 'NVDA', metrics: ['pe', 'rsi14'] },
     data: { 'metric@1': getTypology('metric@1')!.unknownVariant!(pair as never) } }),
+  // a fall of almost all (www's BMNR, data of Dec 18, 2026: $12.67 against a stored high of $235,999.96): -99.99%, never -100.0%
+  story(PtMetric, { name: 'Off ATH: a fall of almost all', inputs: { ticker: 'NVDA', metrics: ['off_ath'] },
+    data: { 'metric@1': demo<MetricItem[]>('metric@1', { ticker: 'NVDA', metrics: ['off_ath'] }).map((m) => ({ ...m, value: -0.9999463 })) } }),
   story(PtMetric, { name: 'An empty answer', inputs: { ticker: 'NVDA', metrics: ['pe'] }, data: { 'metric@1': [] } }),
   story(PtMetric, { name: 'Not available', inputs: { ticker: 'NVDA', metrics: ['pe', 'rsi14'] }, data: null }),
 ];

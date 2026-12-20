@@ -1,7 +1,7 @@
 /**
  * How does this company look right now: its price over three months and today (15 minutes late), and how the data divide between the
  * two sides, counted, never weighed and never concluded?
- * @version 1.3.1
+ * @version 1.3.2
  * @evidence design of the fund pages, 2026-11-05: a fund's header says how much of it the basket figures cover
  * @evidence design of the sector pages, 2026-11-07: with `sector`, what its companies are worth over the year and today, the basket's badges only, the fund line
  * @evidence Romeo, 2026-11-14: «oggi azienda nella tooltip card e nella Company page ha una campanella, con badge per gli allarmi recenti come in un'app mobile per l'icona»

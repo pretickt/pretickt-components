@@ -95,6 +95,14 @@ describe('format (the design system\'s numbers and dates; Angular escapes what i
   });
   it('tip is the JSON a data-tip attribute carries', () => expect(JSON.parse(tip({ Sentiment: 'positive', N: 3 }))).toEqual({ Sentiment: 'positive', N: 3 }));
   it('badgeValue', () => expect([badgeValue({ text: null, value: 21.5, unit: 'x' }), badgeValue({ text: 'Strong buy', value: null, unit: '' })]).toEqual(['21.5x', 'Strong buy']));
+  it('badgeValue: a fall never reads -100.0% while the price is above zero, the decimals that make it true (growth loop, 2026-12-20: BMNR\'s Off ATH)', () => {
+    const p = (value: number) => badgeValue({ text: null, value, unit: '%' });
+    // www, data of Dec 18, 2026: BitMine's $12.67 against a stored high of $235,999.96 read «Off ATH -100.0%»
+    expect([p(-0.9999463135502227), p(-0.99951), p(-0.9995), p(-0.99949), p(-0.073554), p(-1), p(0.4)]).toEqual(['-99.99%', '-99.95%', '-99.95%', '-99.9%', '-7.4%', '-100.0%', '+40.0%']);
+    expect(p(-0.99999999)).toBe('-99.9999%');
+    // a rise is never touched: +100.0%, +100.5%
+    expect([p(1), p(1.0049)]).toEqual(['+100.0%', '+100.5%']);
+  });
 });
 
 describe('amounts in the currency a company reports in', () => {

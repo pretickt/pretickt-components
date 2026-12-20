@@ -261,7 +261,14 @@ export function badgeValue(b: Pick<Badge, 'text' | 'value' | 'unit'>): string {
   switch (b.unit) {
     // earnings near zero make a multiple in the thousands that says nothing (CrowdStrike's P/E of 6,456; www, 2026-11-15)
     case 'x': return b.value >= 1000 ? '>999x' : `${num(b.value, 1)}x`;
-    case '%': return pct(b.value);
+    // a fall never reads -100.0% while the price is above zero: the decimals that make it true, up to four (growth loop, 2026-12-20: BMNR's «Off ATH
+    // -100.0%» at $12.67 against a stored high of $235,999.96 reads -99.99%); closer still, the four decimals cut, not rounded
+    case '%': {
+      const hundred = (d: number) => b.value! < 0 && b.value! > -1 && Math.abs(b.value! * 100).toFixed(d).startsWith('100');
+      let d = 1;
+      while (d < 4 && hundred(d)) d++;
+      return hundred(d) ? '-99.9999%' : pct(b.value, d);
+    }
     case '$': return money(b.value);
     case '$c': return usd(b.value, { compact: true });
     case 'd': return `${num(b.value, 0)}d`;
