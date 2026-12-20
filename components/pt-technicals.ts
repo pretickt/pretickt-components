@@ -3,7 +3,7 @@
  * support, resistance, the 200-day average, the 20/50/100-day averages, the 50/200 cross, Bollinger Bands, MACD, the distance from the
  * 52-week high): the searched question answered with today's numbers, a chart of now, then the stock's own past episodes a month (or three)
  * later beside the market and beside every company. Counts of the past, never a forecast.
- * @version 1.2.0
+ * @version 1.2.1
  * @evidence DataForSEO round 20 (US, 2026-11-17): «nvda rsi» 590, «nvda 200 day moving average» 480, «nvda technical analysis» 480, «nvda support and resistance» 390, «spy support and resistance» 480, «spy 200 day moving average» 590
  * @evidence Romeo, 2026-11-18, on www: NVDA's resistance «sembra un supporto»; all companies' median «la preferisco continua»; Bollinger «un grafico classico a bande»; MACD «deve dire cosa esprime di solito»; the after chart «più carino e che fa comprendere meglio»
  * @evidence Romeo, 2026-11-17: «una card per ogni aspetto tecnico, con insight statistici su cosa è successo in passato», «devono esserci i grafici e la pagina deve essere seo friendly»
@@ -12,7 +12,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtToggles } from '@pretickt/components/ds';
 import { date, money, named, pct, tip } from '@pretickt/components/format';
-import type { TechCard, TechCardKey, Technicals, TechState, TechSum } from '@pretickt/components/typologies';
+import { fiveYears, type TechCard, type TechCardKey, type Technicals, type TechState, type TechSum } from '@pretickt/components/typologies';
 
 // the right margin holds the labels: 72 of 600 fits «$233.95» and «+12.3%» at a phone's larger font (52 cut them on www, 2026-11-18)
 const W = 600, PH = 210, QH = 84, AH = 170, M = { l: 6, r: 72, t: 10, b: 20 };
@@ -217,7 +217,8 @@ export class PtTechnicals {
 
   private who() { const d = this.data.value()!; return named(d.name, d.ticker); }
   private when() { return date(this.data.value()!.asOf); }
-  protected window() { const d = this.data.value()!; return d.fullWindow ? 'in the last five years' : `since ${date(d.since)}`; }
+  /** "in the last five years", or "since <date>" for a shorter history and for 1,260 closes reaching further back (gaps: BMNR's to Aug 20, 2020; 2026-12-20). */
+  protected window() { const d = this.data.value()!; return fiveYears(d) ? 'in the last five years' : `since ${date(d.since)}`; }
   protected episode(s: TechState) { return EPISODE[`${this.card()}:${s.key}`] ?? s.key; }
   protected after(s: TechState) { return afterChart(s, this.h()); }
 

@@ -40,6 +40,16 @@ describe('pt-technicals', () => {
     expect(words).toContain('58% of 4,100 times');
   });
 
+  it('1,260 closes that reach back further than five years (gaps in the stored prices) say since when, never «in the last five years»', async () => {
+    // BitMine BMNR on www (data of Dec 18, 2026): its window starts Aug 20, 2020 and the page said «in the last five years» 17 times
+    const st = withRsi({ total: 7, episodes: seven, paths: seven.map(() => [0, 0.01, 0.02]), stock: [sum(7, 5, 0.062, 0.041, 0.02), sum(7, 4, 0.05)], all: [sum(4100, 2378, 0.02, 0.012, 0.005), sum(4000, 2400, 0.03)] });
+    const long = await view({ ...st, since: '2020-08-20' });
+    expect(long.words).not.toContain('last five years');
+    expect(long.words).toContain('since Aug 20, 2020');
+    // the demo's window (five years) keeps its words
+    expect((await view(st)).words).toContain('in the last five years');
+  });
+
   it('fewer than three times: only N times with the dates, no share', async () => {
     const two = seven.slice(0, 2);
     const { words } = await view(withRsi({ total: 2, episodes: two, paths: null, stock: [sum(2, 1, 0.03), sum(2, 1, 0.03)] }));

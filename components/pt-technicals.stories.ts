@@ -1,4 +1,4 @@
-/** pt-technicals: every card on the demo, a state seen only twice, SPY (the market itself), a short history, www's NVDA, KO and SPY, not available. */
+/** pt-technicals: every card on the demo, a state seen only twice, SPY (the market itself), a short history, 1,260 closes reaching back more than five years (gaps), www's NVDA, KO and SPY, not available. */
 import type { Technicals, TechCardKey } from '@pretickt/components/typologies';
 import { demo as demoOf, story } from '../src/stories/story';
 import { PtTechnicals } from './pt-technicals';
@@ -17,6 +17,7 @@ export const stories = [
   story(PtTechnicals, { name: 'SPY, the market itself: no comparison with the market', inputs: { ticker: 'SPY', card: 'ma200' } }),
   story(PtTechnicals, { name: 'A short history: no 200-day card yet', inputs: { ticker: 'NVDA', card: 'ma200' }, data: { 'technicals@1': short } }),
   story(PtTechnicals, { name: 'A short history: since its listing', inputs: { ticker: 'NVDA', card: 'rsi' }, data: { 'technicals@1': short } }),
+  story(PtTechnicals, { name: '1,260 closes over more than five years (gaps): since its first close', inputs: { ticker: 'NVDA', card: 'rsi' }, data: { 'technicals@1': { ...demo, since: '2020-08-20' } } }),
   story(PtTechnicals, { name: 'www: NVDA RSI', inputs: { ticker: 'NVDA', card: 'rsi' }, live: true }),
   story(PtTechnicals, { name: 'www: KO support', inputs: { ticker: 'KO', card: 'support' }, live: true }),
   story(PtTechnicals, { name: 'www: SPY 200-day average', inputs: { ticker: 'SPY', card: 'ma200' }, live: true }),
