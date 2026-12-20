@@ -226,7 +226,7 @@ export class PtAnswer {
     if (s === null) return null;
     const n = this.named(t);
     if (n === undefined) return PENDING;
-    // 1,260 closes reaching further back than five years (gaps in the stored prices: BMNR's to Aug 19, 2020) say since when, as a shorter history (2026-12-20)
+    // 1,260 closes reaching further back than five years (gaps in the stored prices: BMNR's to Aug 20, 2020) say since when, as a shorter history (2026-12-20)
     const five = fiveYears(s), win = five ? 'in the last five years' : `since ${date(s.since)}`, up = s.months.filter((m) => m.change > 0).length;
     const last = s.path.at(-1)?.c ?? s.high.close, off = last / s.high.close - 1;
     const high = five ? `its 5-year high close of ${money(s.high.close)} (${date(s.high.date)})` : `its highest close since then, ${money(s.high.close)} (${date(s.high.date)})`;

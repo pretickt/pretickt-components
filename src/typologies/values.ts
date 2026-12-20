@@ -113,7 +113,7 @@ export const FIVE_YEARS_GRACE = 14;
 /**
  * Whether a stock's statistics (stats@1) are its last five years: the whole window of 1,260 closes, starting no more than FIVE_YEARS_GRACE days before
  * the day five years before `asOf`. Stored prices with gaps make 1,260 closes reach further back (growth loop, 2026-12-20: BitMine BMNR's back to
- * Aug 19, 2020, printed as «the last five years»): such a window is said from its first close, as a shorter history is.
+ * Aug 20, 2020, printed as «the last five years»): such a window is said from its first close, as a shorter history is.
  */
 export function fiveYears(s: { fullWindow: boolean; since: string; asOf: string }): boolean {
   if (!s.fullWindow) return false;
