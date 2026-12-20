@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.3
+ * @version 1.2.4
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -117,9 +117,9 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
           <h3>How much does {{ name() }} stock move?</h3>
           <div class="pt-stats-tiles">
             <div class="pt-stats-tile"><span class="pt-stats-k">±{{ pct(s.typicalDay).replace('+', '') }}</span><span>on a typical day</span>
-              @if (s.spy) {<span class="pt-meta">S&amp;P 500 ±{{ pct(s.spy.typicalDay).replace('+', '') }}</span>}</div>
+              @if (s.spy) {<span class="pt-meta">S&amp;P 500 ±{{ pct(s.spy.typicalDay).replace('+', '') }}{{ spyFive() }}</span>}</div>
             <div class="pt-stats-tile"><span class="pt-stats-k">{{ fewer(s.bigDaysPerYear) }}</span><span>{{ s.bigDaysPerYear < 1.5 ? 'day' : 'days' }} a year it moved more than 5%</span>
-              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ fewer(s.spy.bigDaysPerYear) }}</span>}</div>
+              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ fewer(s.spy.bigDaysPerYear) }}{{ spyFive() }}</span>}</div>
             <div class="pt-stats-tile">
               @if (s.beta !== null) {
                 @let b = betaText(s.beta);
@@ -201,16 +201,16 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
               @for (m of s.months; track m.month) {<i [class.pt-stats-up]="m.change > 0" [attr.data-tip]="monthTip(m)"></i>}
             </div><span class="pt-stats-v">{{ upMonths() }}/{{ s.months.length }}</span></div>
           @if (s.spy) {
-            <div class="pt-stats-urow pt-stats-urow-ref"><span>S&amp;P 500</span>
-              <div class="pt-stats-units" role="img" [attr.aria-label]="'S&P 500: ' + spyUp() + ' of ' + s.spy.months.length + ' months up'">
+            <div class="pt-stats-urow pt-stats-urow-ref"><span>S&amp;P 500{{ spyFive() }}</span>
+              <div class="pt-stats-units" role="img" [attr.aria-label]="'S&P 500' + spyFive() + ': ' + spyUp() + ' of ' + s.spy.months.length + ' months up'">
                 @for (m of s.spy.months; track m.month) {<i [class.pt-stats-up]="m.change > 0" [attr.data-tip]="monthTip(m)"></i>}
               </div><span class="pt-stats-v">{{ spyUp() }}/{{ s.spy.months.length }}</span></div>
           }
           <div class="pt-stats-tiles">
             <div class="pt-stats-tile"><span class="pt-stats-k">{{ share(s.stretches.n ? s.stretches.up / s.stretches.n : 0) }}</span><span>of one-year stretches ended higher</span>
-              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ share(s.spy.stretches.n ? s.spy.stretches.up / s.spy.stretches.n : 0) }}</span>}</div>
+              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ share(s.spy.stretches.n ? s.spy.stretches.up / s.spy.stretches.n : 0) }}{{ spyFive() }}</span>}</div>
             <div class="pt-stats-tile"><span class="pt-stats-k">{{ share(s.upDays) }}</span><span>of days closed higher</span>
-              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ share(s.spy.upDays) }}</span>}</div>
+              @if (s.spy) {<span class="pt-meta">S&amp;P 500 {{ share(s.spy.upDays) }}{{ spyFive() }}</span>}</div>
             @if (s.bestMonth && s.worstMonth) {
               <div class="pt-stats-tile"><span class="pt-stats-k">{{ pct(s.bestMonth.change, 0) }} / {{ pct(s.worstMonth.change, 0) }}</span><span>best and worst month</span>
                 <span class="pt-meta">{{ monthYear(s.bestMonth.month + '-01') }} · {{ monthYear(s.worstMonth.month + '-01') }}</span></div>
@@ -227,11 +227,13 @@ export class PtStats {
   protected readonly name = computed(() => plainName(this.stats.value()?.name ?? this.ticker()));
   /**
    * The window in words: "in the last five years", or "since Jun 1, 2023" for a shorter history and for 1,260 closes that reach further back than five
-   * years (gaps in the stored prices: BitMine BMNR's to Aug 19, 2020; growth loop, 2026-12-20).
+   * years (gaps in the stored prices: BitMine BMNR's to Aug 20, 2020; growth loop, 2026-12-20).
    */
   protected readonly window = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'in the last five years' : `since ${date(s.since)}`; });
   /** The S&P 500's figures are its own last five years beside a longer window (the nightly's SPY window is 1,260 sessions), not the same days. */
   protected readonly spyApart = computed(() => { const s = this.stats.value(); return !!s && s.fullWindow && !fiveYears(s); });
+  /** Beside such a window every S&P 500 figure says whose years it covers (review 119 L1: «33/75 · S&P 500 36/59» read as the same months). */
+  protected readonly spyFive = computed(() => (this.spyApart() ? ' in the last five years' : ''));
   protected readonly Window = computed(() => { const w = this.window(); return w[0]!.toUpperCase() + w.slice(1); });
   /** "its 5-year high close of", or for a shorter history "its highest close since <date>,". */
   protected readonly highLabel = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'its 5-year high close of' : `its highest close since ${date(s.since)},`; });

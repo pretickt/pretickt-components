@@ -18,8 +18,8 @@ const wild: Stats = { ...short, since: '2025-02-13', years: [{ year: 2025, chang
   threshold: 0.85, month80: 0.574, swings: short.swings.filter((w) => w.kind === 'rise').slice(-1), deepestFall: { size: -0.7478, from: short.deepestFall.from, to: short.deepestFall.to, back: null },
   spy: { ...demo.spy!, years: [{ year: 2025, change: 0.12, soFar: false, from: '2025-02-13' }, { year: 2026, change: 0.18, soFar: true }] } };
 const calm: Stats = { ...demo, threshold: 0.1, swings: [], last: null };
-// 1,260 closes that reach back further than five years (gaps in the stored prices, as BitMine BMNR's to Aug 19, 2020): said from its first close, the S&P 500 its own five years
-const gaps: Stats = { ...demo, since: '2020-08-19' };
+// 1,260 closes that reach back further than five years (gaps in the stored prices, as BitMine BMNR's to Aug 20, 2020): said from its first close, the S&P 500 its own five years
+const gaps: Stats = { ...demo, since: '2020-08-20' };
 
 export const stories = [
   story(PtStats, { name: 'Demo: three falls and three rises', inputs: { ticker: 'NVDA' } }),

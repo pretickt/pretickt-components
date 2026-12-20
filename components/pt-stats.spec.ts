@@ -150,17 +150,28 @@ describe('pt-stats', () => {
   });
 
   it('1,260 closes that reach back further than five years (gaps in the stored prices) say since when, and the S&P 500 beside them its own five years', async () => {
-    // BitMine BMNR on www (data of Dec 18, 2026): 1,260 closes back to Aug 19, 2020, printed as «the last five years» and «its 5-year high close»
-    const long = await view(base({ since: '2020-08-19' }));
+    // BitMine BMNR on www (data of Dec 18, 2026): 1,260 closes back to Aug 20, 2020, printed as «the last five years» and «its 5-year high close»
+    const long = await view(base({ since: '2020-08-20' }));
     expect(long.words).not.toMatch(/In the last five years|moves, in the last five years|or more in the last five years|5-year high|in the same years|start of the five years/);
-    expect(long.words).toContain('Since Aug 19, 2020 Nvidia closed a month higher');
-    expect(long.words).toContain('its highest close since Aug 19, 2020,');
-    expect(long.words).toMatch(/Since Aug 19, 2020: Nvidia [-+][\d.]+%, S&P 500 [-+][\d.]+% in the last five years\./);
+    expect(long.words).toContain('Since Aug 20, 2020 Nvidia closed a month higher');
+    expect(long.words).toContain('its highest close since Aug 20, 2020,');
+    expect(long.words).toMatch(/Since Aug 20, 2020: Nvidia [-+][\d.]+%, S&P 500 [-+][\d.]+% in the last five years\./);
     expect(long.words).toContain('For scale, the S&P 500\'s deepest fall in the last five years:');
-    expect(long.el.querySelector('.pt-stats-swing')!.getAttribute('aria-label')).toBe('Nvidia since Aug 19, 2020, with each fall and rise of 30% or more');
+    expect(long.el.querySelector('.pt-stats-swing')!.getAttribute('aria-label')).toBe('Nvidia since Aug 20, 2020, with each fall and rise of 30% or more');
+    // every S&P 500 figure beside the longer window says it is the S&P 500's own five years: the tiles and the months row (review 119 L1)
+    const metas = [...long.el.querySelectorAll('.pt-stats-tile .pt-meta')].map((m) => m.textContent!.replace(/\s+/g, ' ').trim()).filter((t) => t.startsWith('S&P 500'));
+    expect(metas).toHaveLength(4);
+    for (const m of metas) expect(m).toMatch(/ in the last five years$/);
+    expect(long.el.querySelector('.pt-stats-urow-ref')!.firstElementChild!.textContent!.replace(/\s+/g, ' ').trim()).toBe('S&P 500 in the last five years');
+    // a five-year window: the S&P 500 side as before
+    const plain = await view(base());
+    const plainMetas = [...plain.el.querySelectorAll('.pt-stats-tile .pt-meta')].map((m) => m.textContent!.replace(/\s+/g, ' ').trim()).filter((t) => t.startsWith('S&P 500'));
+    expect(plainMetas).toHaveLength(4);
+    for (const m of plainMetas) expect(m).not.toContain('five years');
+    expect(plain.el.querySelector('.pt-stats-urow-ref')!.firstElementChild!.textContent!.trim()).toBe('S&P 500');
     // an extreme at the window's opening is counted from that day
-    const s = base({ since: '2020-08-19' }), opening = await view({ ...s, deepestFall: { ...s.deepestFall, opening: true } });
-    expect(opening.words).toContain(', counted from Aug 19, 2020');
+    const s = base({ since: '2020-08-20' }), opening = await view({ ...s, deepestFall: { ...s.deepestFall, opening: true } });
+    expect(opening.words).toContain(', counted from Aug 20, 2020');
     // a few days past the five years (holidays, a missing session) is still the last five years; the demo's window is too
     const near = await view(base({ since: '2021-09-20' }));
     expect(near.words).toContain('In the last five years Nvidia closed a month higher');
