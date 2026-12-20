@@ -1,4 +1,4 @@
-/** pt-stats: the demo, a deepest fall at the five years' opening with a higher close before them, a crowded end (labels that would touch, a rise inside one month), a short history without beta, a short and wild one (its first year from its listing, no fall beyond its threshold but a deep one below it), a calm stock with no swing, betas that round to 0.0, www's TSLA, KO and NVDA, not available. */
+/** pt-stats: the demo, a deepest fall at the five years' opening with a higher close before them, a crowded end (labels that would touch, a rise inside one month), a short history without beta, a short and wild one (its first year from its listing, no fall beyond its threshold but a deep one below it), 1,260 closes reaching back more than five years (gaps), a calm stock with no swing, betas that round to 0.0, www's TSLA, KO and NVDA, not available. */
 import type { Stats, StatsSwing } from '@pretickt/components/typologies';
 import { demo as demoOf, story } from '../src/stories/story';
 import { PtStats } from './pt-stats';
@@ -18,6 +18,8 @@ const wild: Stats = { ...short, since: '2025-02-13', years: [{ year: 2025, chang
   threshold: 0.85, month80: 0.574, swings: short.swings.filter((w) => w.kind === 'rise').slice(-1), deepestFall: { size: -0.7478, from: short.deepestFall.from, to: short.deepestFall.to, back: null },
   spy: { ...demo.spy!, years: [{ year: 2025, change: 0.12, soFar: false, from: '2025-02-13' }, { year: 2026, change: 0.18, soFar: true }] } };
 const calm: Stats = { ...demo, threshold: 0.1, swings: [], last: null };
+// 1,260 closes that reach back further than five years (gaps in the stored prices, as BitMine BMNR's to Aug 19, 2020): said from its first close, the S&P 500 its own five years
+const gaps: Stats = { ...demo, since: '2020-08-19' };
 
 export const stories = [
   story(PtStats, { name: 'Demo: three falls and three rises', inputs: { ticker: 'NVDA' } }),
@@ -25,6 +27,7 @@ export const stories = [
   story(PtStats, { name: 'A crowded end: labels apart, a rise inside one month', inputs: { ticker: 'NVDA' }, data: { 'stats@1': crowded } }),
   story(PtStats, { name: 'A short history: since its listing, no beta', inputs: { ticker: 'NVDA' }, data: { 'stats@1': short } }),
   story(PtStats, { name: 'A short, wild history: first year from its listing, no fall beyond 85%', inputs: { ticker: 'NVDA' }, data: { 'stats@1': wild } }),
+  story(PtStats, { name: '1,260 closes over more than five years (gaps): since its first close', inputs: { ticker: 'NVDA' }, data: { 'stats@1': gaps } }),
   story(PtStats, { name: 'A calm stock: no swing beyond 10%', inputs: { ticker: 'NVDA' }, data: { 'stats@1': calm } }),
   story(PtStats, { name: 'A beta that rounds to 0.0: two decimals', inputs: { ticker: 'NVDA' }, data: { 'stats@1': { ...demo, beta: -0.029 } } }),
   story(PtStats, { name: 'A beta under 0.005: almost none', inputs: { ticker: 'NVDA' }, data: { 'stats@1': { ...demo, beta: -0.004 } } }),

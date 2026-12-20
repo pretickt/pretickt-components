@@ -1,14 +1,14 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.2
+ * @version 1.2.3
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
 import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { date, money, pct, plainName, tip } from '@pretickt/components/format';
-import type { Stats, StatsSwing } from '@pretickt/components/typologies';
+import { fiveYears, type Stats, type StatsSwing } from '@pretickt/components/typologies';
 
 const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, r: 46, t: 22, b: 44 };
 /** The swing labels' font size in chart units: 10 on a wide screen, 17 on a phone (ds.css .pt-stats-lab, below 40rem: about 10 px at 360–390 px). */
@@ -153,7 +153,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
             }
           </div>
           <p class="pt-legend"><span class="pt-key pt-key-rev">{{ name() }}</span>@if (s.spy) {<span class="pt-key pt-stats-key-tick">S&amp;P 500</span>}</p>
-          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}}. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
+          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}{{ spyApart() ? ' in the last five years' : '' }}}. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
         </div>
 
         <div class="pt-stats-row">
@@ -190,7 +190,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
               </div>
             }
           </div>
-          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall in the same years: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: 1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.</p>
+          <p class="pt-meta">@if (s.spy) {For scale, the S&amp;P 500's deepest fall {{ spyApart() ? 'in the last five years' : 'in the same years' }}: {{ pct(s.spy.deepestFall.size) }}. }A fall or a rise counts once the price turns back by {{ th() }}: 1.5 times {{ name() }}'s typical month, rounded to 5%, never under 10%.</p>
         </div>
 
         <div class="pt-stats-row">
@@ -225,11 +225,16 @@ export class PtStats {
   readonly ticker = input.required<string>();
   protected readonly stats = this.pt.stats(() => ({ ticker: this.ticker() }));
   protected readonly name = computed(() => plainName(this.stats.value()?.name ?? this.ticker()));
-  /** The window in words: "in the last five years", or "since Jun 1, 2023" for a shorter history. */
-  protected readonly window = computed(() => { const s = this.stats.value(); return !s || s.fullWindow ? 'in the last five years' : `since ${date(s.since)}`; });
+  /**
+   * The window in words: "in the last five years", or "since Jun 1, 2023" for a shorter history and for 1,260 closes that reach further back than five
+   * years (gaps in the stored prices: BitMine BMNR's to Aug 19, 2020; growth loop, 2026-12-20).
+   */
+  protected readonly window = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'in the last five years' : `since ${date(s.since)}`; });
+  /** The S&P 500's figures are its own last five years beside a longer window (the nightly's SPY window is 1,260 sessions), not the same days. */
+  protected readonly spyApart = computed(() => { const s = this.stats.value(); return !!s && s.fullWindow && !fiveYears(s); });
   protected readonly Window = computed(() => { const w = this.window(); return w[0]!.toUpperCase() + w.slice(1); });
   /** "its 5-year high close of", or for a shorter history "its highest close since <date>,". */
-  protected readonly highLabel = computed(() => { const s = this.stats.value(); return !s || s.fullWindow ? 'its 5-year high close of' : `its highest close since ${date(s.since)},`; });
+  protected readonly highLabel = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'its 5-year high close of' : `its highest close since ${date(s.since)},`; });
   protected readonly th = computed(() => `${Math.round((this.stats.value()?.threshold ?? 0) * 100)}%`);
   protected readonly years = computed(() => yearBars(this.stats.value() ?? { years: [], spy: null }));
   protected readonly chart = computed(() => { const s = this.stats.value(); return s ? swingChart(s) : null; });
@@ -264,7 +269,7 @@ export class PtStats {
     return (['fall', 'rise'] as const).map((kind) => {
       const ws = s.swings.filter((w) => w.kind === kind), last = ws.at(-1), x = kind === 'fall' ? s.deepestFall : s.largestRise;
       // an extreme whose start is only the five years' opening is counted from their start, not from a high or a low (growth loop, 2026-12-12)
-      const start = x.opening === true, counted = start ? ', counted from the start of the five years' : '', b = start ? x.before : undefined;
+      const start = x.opening === true, counted = start ? `, counted from ${fiveYears(s) ? 'the start of the five years' : date(s.since)}` : '', b = start ? x.before : undefined;
       const below = (kind === 'fall' ? x.size < 0 : x.size > 0) ? `: its ${kind === 'fall' ? 'deepest' : 'largest'} was ${pct(x.size)} (${when(x.from, x.to)})` : '';
       return { kind, title: `${kind === 'fall' ? 'Falls' : 'Rises'} of ${th} or more`, n: ws.length, below,
         typical: pct(median(ws.map((w) => w.size))), took: span(median(ws.map((w) => w.sessions))),

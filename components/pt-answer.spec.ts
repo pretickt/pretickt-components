@@ -290,6 +290,13 @@ describe('pt-answer', () => {
     expect(await say({ ...base, path: [{ t: '2026-11-12', c: 490.12 }], deepestFall: { ...base.deepestFall, back: null } })).toBe(
       'Nvidia NVDA closed a month higher 28 times out of 59 in the last five years. It is at its 5-year high close of $490.12 (Dec 16, 2025). ' +
       'Its deepest fall from a high was -73.5% (Nov 2021 → Jan 2023), not made back yet.');
+    // 1,260 closes that reach back further than five years (gaps in the stored prices: BitMine BMNR to Aug 19, 2020) say since when
+    expect(await say({ ...base, since: '2020-08-19' })).toBe('Nvidia NVDA closed a month higher 28 times out of 59 since Aug 19, 2020. It is 18.9% below its highest close since then, $490.12 (Dec 16, 2025). ' +
+      'Its deepest fall from a high was -73.5% (Nov 2021 → Jan 2023), made back by Dec 2024.');
+    expect(await say({ ...base, since: '2020-08-19', deepestFall: { ...base.deepestFall, opening: true, before: { size: -0.8, from: '2020-06-01', to: '2023-01-03', back: null } } })).toContain(
+      'Its deepest fall, counted from Aug 19, 2020, was -73.5% (Nov 2021 → Jan 2023), made back by Dec 2024. From its high close of Jun 1, 2020, before Aug 19, 2020, it was -80.0%.');
+    // a few days past the five years is still the last five years
+    expect(await say({ ...base, since: '2021-09-20' })).toContain('28 times out of 59 in the last five years. It is 18.9% below its 5-year high close');
     expect(await text({ topic: 'history', ticker: 'NVDA' }, { 'stats@1': null, 'company@1': company })).toBe('');
   });
   it('a company\'s history (`history`): a deepest fall whose start is only the five years\' opening is not «from a high» — counted from their start, with the fall from a higher close before them when the statistics carry it', async () => {

@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.12.2
+ * @version 1.12.3
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -22,7 +22,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtSay } from '@pretickt/components/ds';
 import { amount, andSaid, cash, date, level, mention, money, num, pct, plainName as commonName, say, usd, type Mention, type Said } from '@pretickt/components/format';
-import { INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
+import { fiveYears, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 export { plainName } from '@pretickt/components/format';
 
@@ -226,15 +226,16 @@ export class PtAnswer {
     if (s === null) return null;
     const n = this.named(t);
     if (n === undefined) return PENDING;
-    const win = s.fullWindow ? 'in the last five years' : `since ${date(s.since)}`, up = s.months.filter((m) => m.change > 0).length;
+    // 1,260 closes reaching further back than five years (gaps in the stored prices: BMNR's to Aug 19, 2020) say since when, as a shorter history (2026-12-20)
+    const five = fiveYears(s), win = five ? 'in the last five years' : `since ${date(s.since)}`, up = s.months.filter((m) => m.change > 0).length;
     const last = s.path.at(-1)?.c ?? s.high.close, off = last / s.high.close - 1;
-    const high = s.fullWindow ? `its 5-year high close of ${money(s.high.close)} (${date(s.high.date)})` : `its highest close since then, ${money(s.high.close)} (${date(s.high.date)})`;
+    const high = five ? `its 5-year high close of ${money(s.high.close)} (${date(s.high.date)})` : `its highest close since then, ${money(s.high.close)} (${date(s.high.date)})`;
     const where = Math.abs(off) < 0.0005 ? `It is at ${high}.` : `It is ${level(-off)} below ${high}.`;
     const my = (iso: string) => date(iso).replace(/ \d+,/, ''), f = s.deepestFall;
     // a fall whose start is only the five years' opening is counted from their start, not from a high (growth loop, 2026-12-12)
     const start = f.opening === true, b = start ? f.before : undefined;
-    const fall = f.size < 0 ? ` Its deepest fall${start ? ', counted from the start of the five years,' : ' from a high'} was ${pct(f.size)} (${my(f.from) === my(f.to) ? `in ${my(f.to)}` : `${my(f.from)} → ${my(f.to)}`}), ${f.back ? `made back by ${my(f.back)}` : 'not made back yet'}.` +
-      (b && b.size < f.size ? ` From its high close of ${date(b.from)}, before the five years, it was ${pct(b.size)}${b.to === f.to ? '' : ` (to ${my(b.to)})`}.` : '') : '';
+    const fall = f.size < 0 ? ` Its deepest fall${start ? `, counted from ${five ? 'the start of the five years' : date(s.since)},` : ' from a high'} was ${pct(f.size)} (${my(f.from) === my(f.to) ? `in ${my(f.to)}` : `${my(f.from)} → ${my(f.to)}`}), ${f.back ? `made back by ${my(f.back)}` : 'not made back yet'}.` +
+      (b && b.size < f.size ? ` From its high close of ${date(b.from)}, before ${five ? 'the five years' : date(s.since)}, it was ${pct(b.size)}${b.to === f.to ? '' : ` (to ${my(b.to)})`}.` : '') : '';
     return say`${n} closed a month higher ${up} times out of ${s.months.length} ${win}. ${where}${fall}`;
   }
 

@@ -32,6 +32,7 @@ export const stories = [
   // a company's history page (/stocks/<t>/history/)
   story(PtAnswer, { name: 'History (demo)', inputs: { topic: 'history', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'History: deepest fall at the opening', inputs: { topic: 'history', ticker: 'NVDA' }, data: { 'stats@1': opening } }),
+  story(PtAnswer, { name: 'History: 1,260 closes over more than five years (gaps)', inputs: { topic: 'history', ticker: 'NVDA' }, data: { 'stats@1': { ...stats, since: '2020-08-19' } } }),
   story(PtAnswer, { name: 'www: TSLA history', inputs: { topic: 'history', ticker: 'TSLA' }, live: true }),
   story(PtAnswer, { name: 'Earnings on a day with none', inputs: { topic: 'earnings-day', start: '2026-10-24' }, data: { 'events@1': { asOf: '2026-10-16', items: [] } } }),
   story(PtAnswer, { name: 'www: forecast, NVDA', inputs: { topic: 'forecast', ticker: 'NVDA' }, live: true }),

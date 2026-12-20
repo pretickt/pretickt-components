@@ -107,3 +107,17 @@ export type FollowKind = (typeof FOLLOW_KINDS)[number];
 /** The sessions a bell counts back, and at most this many alerts a company carries. */
 export const FOLLOW_RECENT = 5;
 export const FOLLOW_MAX = 12;
+
+/** Days a stock's statistics may start before the day five years before their data's date and still be its last five years (holidays, a missing session). */
+export const FIVE_YEARS_GRACE = 14;
+/**
+ * Whether a stock's statistics (stats@1) are its last five years: the whole window of 1,260 closes, starting no more than FIVE_YEARS_GRACE days before
+ * the day five years before `asOf`. Stored prices with gaps make 1,260 closes reach further back (growth loop, 2026-12-20: BitMine BMNR's back to
+ * Aug 19, 2020, printed as «the last five years»): such a window is said from its first close, as a shorter history is.
+ */
+export function fiveYears(s: { fullWindow: boolean; since: string; asOf: string }): boolean {
+  if (!s.fullWindow) return false;
+  const y = Number(s.asOf.slice(0, 4)) - 5, md = s.asOf.slice(5) === '02-29' ? '02-28' : s.asOf.slice(5);
+  const from = new Date(Date.parse(`${y}-${md}T00:00:00Z`) - FIVE_YEARS_GRACE * 86_400_000).toISOString().slice(0, 10);
+  return s.since >= from;
+}

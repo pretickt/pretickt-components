@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { needKey } from '../api';
 import { getTypology } from './index';
 import { StatsParams, StatsPayload, statsDemo } from './stats';
+import { fiveYears } from './values';
 
 describe('stats@1: a stock\'s last five years — how much it moves, its years, its falls and rises, how often it went up', () => {
   it('asks for one company by its ticker', () => {
@@ -31,5 +32,14 @@ describe('stats@1: a stock\'s last five years — how much it moves, its years, 
     const d = statsDemo({ ticker: 'MSFT' });
     expect(StatsPayload.safeParse({ ...d, beta: null, spy: null, swings: [], last: null, fullWindow: false, bestMonth: null, worstMonth: null }).success).toBe(true);
     expect(StatsPayload.safeParse({ ...d, swings: [{ ...d.swings[0], kind: 'up' }] }).success).toBe(false);
+  });
+});
+
+describe('fiveYears: the window is the stock\'s last five years', () => {
+  it('1,260 closes starting within 14 days before the day five years back; earlier (gaps in the stored prices), or a shorter history, is not', () => {
+    const at = (since: string, fullWindow = true) => fiveYears({ since, fullWindow, asOf: '2026-12-18' });
+    // www, data of Dec 18, 2026: Ferrovial's 1,260 closes start Dec 13, 2021 (five years and five days); BitMine's Aug 19, 2020
+    expect([at('2021-12-13'), at('2021-12-04'), at('2021-12-03'), at('2020-08-19'), at('2023-06-01', false)]).toEqual([true, true, false, false, false]);
+    expect(fiveYears({ since: '2019-02-14', fullWindow: true, asOf: '2024-02-29' })).toBe(true);
   });
 });
