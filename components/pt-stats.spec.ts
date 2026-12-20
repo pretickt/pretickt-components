@@ -162,7 +162,9 @@ describe('pt-stats', () => {
     const metas = [...long.el.querySelectorAll('.pt-stats-tile .pt-meta')].map((m) => m.textContent!.replace(/\s+/g, ' ').trim()).filter((t) => t.startsWith('S&P 500'));
     expect(metas).toHaveLength(4);
     for (const m of metas) expect(m).toMatch(/ in the last five years$/);
-    expect(long.el.querySelector('.pt-stats-urow-ref')!.firstElementChild!.textContent!.replace(/\s+/g, ' ').trim()).toBe('S&P 500 in the last five years');
+    // the months row's visible label in short (its column is 5.5rem wide), its aria-label in full
+    expect(long.el.querySelector('.pt-stats-urow-ref')!.firstElementChild!.textContent!.replace(/\s+/g, ' ').trim()).toBe('S&P 500, 5 years');
+    expect(long.el.querySelector('.pt-stats-urow-ref .pt-stats-units')!.getAttribute('aria-label')).toMatch(/^S&P 500 in the last five years: \d+ of \d+ months up$/);
     // a five-year window: the S&P 500 side as before
     const plain = await view(base());
     const plainMetas = [...plain.el.querySelectorAll('.pt-stats-tile .pt-meta')].map((m) => m.textContent!.replace(/\s+/g, ' ').trim()).filter((t) => t.startsWith('S&P 500'));

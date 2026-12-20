@@ -1131,6 +1131,8 @@
   .pt-stats-units { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; }
   .pt-stats-units i { aspect-ratio: 1; border-radius: 2px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); cursor: pointer; }
   .pt-stats-units i.pt-stats-up { @apply bg-primary; box-shadow: none; }
+  /* the S&P 500's label in two lines at most («S&P 500, 5 years» beside a longer window), no taller than two rows of bars (review 119) */
+  .pt-stats-urow-ref > span:first-child { @apply leading-tight; }
   .pt-stats-urow-ref .pt-stats-units i.pt-stats-up { background: color-mix(in oklab, var(--color-primary) 45%, var(--color-surface-raised)); }
   .pt-stats-v { @apply text-right font-mono tabular-nums; }
   @media (width < 30rem) { .pt-stats-urow { grid-template-columns: minmax(0, 1fr) 3.2rem; } .pt-stats-units { grid-column: 1 / -1; grid-row: 2; } }

@@ -201,7 +201,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
               @for (m of s.months; track m.month) {<i [class.pt-stats-up]="m.change > 0" [attr.data-tip]="monthTip(m)"></i>}
             </div><span class="pt-stats-v">{{ upMonths() }}/{{ s.months.length }}</span></div>
           @if (s.spy) {
-            <div class="pt-stats-urow pt-stats-urow-ref"><span>S&amp;P 500{{ spyFive() }}</span>
+            <div class="pt-stats-urow pt-stats-urow-ref"><span>S&amp;P 500{{ spyApart() ? ', 5\u00a0years' : '' }}</span>
               <div class="pt-stats-units" role="img" [attr.aria-label]="'S&P 500' + spyFive() + ': ' + spyUp() + ' of ' + s.spy.months.length + ' months up'">
                 @for (m of s.spy.months; track m.month) {<i [class.pt-stats-up]="m.change > 0" [attr.data-tip]="monthTip(m)"></i>}
               </div><span class="pt-stats-v">{{ spyUp() }}/{{ s.spy.months.length }}</span></div>
@@ -232,7 +232,10 @@ export class PtStats {
   protected readonly window = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'in the last five years' : `since ${date(s.since)}`; });
   /** The S&P 500's figures are its own last five years beside a longer window (the nightly's SPY window is 1,260 sessions), not the same days. */
   protected readonly spyApart = computed(() => { const s = this.stats.value(); return !!s && s.fullWindow && !fiveYears(s); });
-  /** Beside such a window every S&P 500 figure says whose years it covers (review 119 L1: «33/75 · S&P 500 36/59» read as the same months). */
+  /**
+   * Beside such a window every S&P 500 figure says whose years it covers (review 119 L1: «33/75 · S&P 500 36/59» read as the same months); the months
+   * row's visible label says «S&P 500, 5 years», two lines at most in its column, level with its bars (its aria-label the whole words).
+   */
   protected readonly spyFive = computed(() => (this.spyApart() ? ' in the last five years' : ''));
   protected readonly Window = computed(() => { const w = this.window(); return w[0]!.toUpperCase() + w.slice(1); });
   /** "its 5-year high close of", or for a shorter history "its highest close since <date>,". */
