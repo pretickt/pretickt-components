@@ -100,6 +100,8 @@ describe('format (the design system\'s numbers and dates; Angular escapes what i
     // www, data of Dec 18, 2026: BitMine's $12.67 against a stored high of $235,999.96 read «Off ATH -100.0%»
     expect([p(-0.9999463135502227), p(-0.99951), p(-0.9995), p(-0.99949), p(-0.073554), p(-1), p(0.4)]).toEqual(['-99.99%', '-99.95%', '-99.95%', '-99.9%', '-7.4%', '-100.0%', '+40.0%']);
     expect(p(-0.99999999)).toBe('-99.9999%');
+    // as many decimals as it takes, up to four: three for the first two, four for the last (review 119 L3: a bound of two or three decimals printed -99.9999%)
+    expect([p(-0.99999), p(-0.99995), p(-0.9999951)]).toEqual(['-99.999%', '-99.995%', '-99.9995%']);
     // a rise is never touched: +100.0%, +100.5%
     expect([p(1), p(1.0049)]).toEqual(['+100.0%', '+100.5%']);
   });
