@@ -254,13 +254,13 @@ export function tip(o: Record<string, string | number | null>): string {
 /** A badge is a metric@1 item (fields documented on `MetricItem`): build one from any data and draw it with PtBadge. */
 export type Badge = MetricItem;
 
-/** A P/E as a table prints it: earnings near zero make a multiple in the thousands that says nothing (Ondas' 185,548,304,647,664,448; www, 2026-12-22). */
-export const multiple = (v: number): string => (v >= 1000 ? '>999' : num(v, 1));
-/** A distance as a percentage, its thousands the same way. */
-export const distance = (v: number | null | undefined, digits = 1): string => (v != null && v >= 10 ? '>999%' : pct(v, digits));
+/** A P/E as a table prints it: earnings near zero make a multiple in the thousands that says nothing (Ondas' 185,548,304,647,664,448; www, 2026-12-22). From 999.95, which prints as 1,000.0. */
+export const multiple = (v: number): string => (v >= 999.95 ? '>999' : num(v, 1));
+/** A P/E's distance from its sector's or its own median, its thousands the same way. */
+export const distance = (v: number | null | undefined, digits = 1): string => (v != null && v >= 9.9995 ? '>999%' : pct(v, digits));
 
 /** The text of a badge's value, by unit. */
-export function badgeValue(b: Pick<Badge, 'text' | 'value' | 'unit'>): string {
+export function badgeValue(b: Pick<Badge, 'text' | 'value' | 'unit'> & { key?: string }): string {
   if (b.text) return b.text;
   if (b.value == null || !Number.isFinite(b.value)) return '—';
   switch (b.unit) {
@@ -272,7 +272,7 @@ export function badgeValue(b: Pick<Badge, 'text' | 'value' | 'unit'>): string {
       const hundred = (d: number) => b.value! < 0 && b.value! > -1 && Math.abs(b.value! * 100).toFixed(d).startsWith('100');
       let d = 1;
       while (d < 4 && hundred(d)) d++;
-      return hundred(d) ? '-99.9999%' : distance(b.value, d);
+      return hundred(d) ? '-99.9999%' : b.key === 'pe_vs_sector' || b.key === 'pe_vs_own' ? distance(b.value, d) : pct(b.value, d);
     }
     case '$': return money(b.value);
     case '$c': return usd(b.value, { compact: true });

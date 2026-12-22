@@ -329,7 +329,7 @@ export class PtAnswer {
     if (self && finite(self.marketCap)) {
       const rank = p.rows.filter((r) => finite(r.marketCap) && r.marketCap > self.marketCap!).length + 1;
       const pes = others.map((r) => r.pe).filter((v): v is number => finite(v) && v > 0);
-      const pe = finite(self.pe) && self.pe > 0 && pes.length ? `; its P/E of ${self.pe >= 1000 ? 'over 999' : num(self.pe, 1)} compares with a median of ${num(median(pes), 1)} for its peers` : '';
+      const pe = finite(self.pe) && self.pe > 0 && pes.length ? `; its P/E of ${self.pe >= 999.95 ? 'over 999' : num(self.pe, 1)} compares with a median of ${num(median(pes), 1)} for its peers` : '';
       s = say`${s} Among these ${p.rows.length} companies ${n} ranks ${ordinal(rank)} by market cap (${usd(self.marketCap, { compact: true })})${pe}.`;
     }
     return s;

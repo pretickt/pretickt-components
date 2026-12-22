@@ -1,7 +1,7 @@
 /**
  * How does this company look at a glance: price over the last 60 sessions (today's, 15 minutes late, while the market is open),
  * 52-week range, analysts, and its key numbers?
- * @version 1.4.1
+ * @version 1.4.2
  * @evidence beta: the company page header and the hover mini-card (CompanyHoverCard), asked back by Romeo on 2026-10-06
  * @evidence Romeo, 2026-11-14: «oggi azienda nella tooltip card e nella Company page ha una campanella, con badge per gli allarmi recenti come in un'app mobile per l'icona»
  * @evidence Romeo, 2026-11-16: «se mi metto sopra mostra la solita card, con qualche stat sul earning visuale. se clicco manda alla company page» — the logo and the name lead to the company page

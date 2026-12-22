@@ -96,8 +96,10 @@ describe('pt-answer', () => {
       'The peers of Nvidia NVDA by industry and size include Broadcom AVGO, AMD and Qualcomm QCOM. Among these 5 companies Nvidia NVDA ranks ' +
       '1st by market cap ($4.4T); its P/E of 45.2 compares with a median of 30.0 for its peers.');
     // earnings near zero make a multiple in the thousands that says nothing (Ondas, www, 2026-12-22)
-    const zero = rows.map((r) => (r.self ? { ...r, pe: 185548304647664450 } : r));
-    expect(await text({ topic: 'peers', ticker: 'NVDA' }, { 'screen@1': screen(zero) })).toContain('; its P/E of over 999 compares with a median of 30.0 for its peers.');
+    for (const [pe, said] of [[185548304647664450, 'over 999'], [999.96, 'over 999'], [999.4, '999.4']] as const) {
+      const near = rows.map((r) => (r.self ? { ...r, pe } : r));
+      expect(await text({ topic: 'peers', ticker: 'NVDA' }, { 'screen@1': screen(near) })).toContain(`; its P/E of ${said} compares with a median of 30.0 for its peers.`);
+    }
   });
   it('financials: the latest quarter\'s revenue and its growth over a year, then EPS, free cash flow and net margin', async () => {
     const q = (period: string, fiscal: string, revenue: number) => ({ period, fiscal, revenue, eps: 1.05, fcf: 13.45e9, grossMargin: 0.72, operatingMargin: 0.6,
