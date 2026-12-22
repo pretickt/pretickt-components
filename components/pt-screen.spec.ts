@@ -95,6 +95,16 @@ describe('pt-screen', () => {
       expect(column(r.el, 5)[0], list).toBe(cell);   // rank, company, price, 1D, then the list's own
     }
   });
+  it('earnings near zero: a P/E and its distance from the sector in the thousands read «>999» and «>999%», the sorting still on the values (Ondas, www, 2026-12-22)', async () => {
+    const data = screenDemo({ scope: { list: 'low_pe' }, limit: 3 });
+    data.rows = data.rows.map((r, i) => ({ ...r, pe: [185548304647664450, 2000, 30][i]!, peVsSector: [5815108084387.813, 60, 0.1][i]! }));
+    const r = await render(PtScreen, { list: 'low_pe' }, withData({ 'screen@1': data }));
+    expect([column(r.el, 5), column(r.el, 6)]).toEqual([['>999%', '>999%', '+10.0%'], ['>999', '>999', '30.0']]);
+    await press(r.f, r.el, 'P/E↕'); // a P/E sorts low to high first
+    expect([column(r.el, 1), column(r.el, 6)]).toEqual([['3', '2', '1'], ['30.0', '>999', '>999']]);
+    await press(r.f, r.el, 'P/E↑');
+    expect(column(r.el, 1)).toEqual(['1', '2', '3']);
+  });
   it('explains an empty list; without a limit asks for 25 (the default)', async () => {
     expect((await render(PtScreen, { list: '52w_low' }, withData({ 'screen@1': { asOf: '2026-10-02', rows: [] } }))).html()).toContain('No companies match');
     const asked: unknown[] = [];

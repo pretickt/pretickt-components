@@ -254,20 +254,25 @@ export function tip(o: Record<string, string | number | null>): string {
 /** A badge is a metric@1 item (fields documented on `MetricItem`): build one from any data and draw it with PtBadge. */
 export type Badge = MetricItem;
 
+/** A P/E as a table prints it: earnings near zero make a multiple in the thousands that says nothing (Ondas' 185,548,304,647,664,448; www, 2026-12-22). */
+export const multiple = (v: number): string => (v >= 1000 ? '>999' : num(v, 1));
+/** A distance as a percentage, its thousands the same way. */
+export const distance = (v: number | null | undefined, digits = 1): string => (v != null && v >= 10 ? '>999%' : pct(v, digits));
+
 /** The text of a badge's value, by unit. */
 export function badgeValue(b: Pick<Badge, 'text' | 'value' | 'unit'>): string {
   if (b.text) return b.text;
   if (b.value == null || !Number.isFinite(b.value)) return '—';
   switch (b.unit) {
     // earnings near zero make a multiple in the thousands that says nothing (CrowdStrike's P/E of 6,456; www, 2026-11-15)
-    case 'x': return b.value >= 1000 ? '>999x' : `${num(b.value, 1)}x`;
+    case 'x': return `${multiple(b.value)}x`;
     // a fall never reads -100.0% while the price is above zero: the decimals that make it true, up to four (growth loop, 2026-12-20: BMNR's «Off ATH
     // -100.0%» at $12.67 against a stored high of $235,999.96 reads -99.99%); closer still, the four decimals cut, not rounded
     case '%': {
       const hundred = (d: number) => b.value! < 0 && b.value! > -1 && Math.abs(b.value! * 100).toFixed(d).startsWith('100');
       let d = 1;
       while (d < 4 && hundred(d)) d++;
-      return hundred(d) ? '-99.9999%' : pct(b.value, d);
+      return hundred(d) ? '-99.9999%' : distance(b.value, d);
     }
     case '$': return money(b.value);
     case '$c': return usd(b.value, { compact: true });

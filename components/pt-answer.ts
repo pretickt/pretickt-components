@@ -52,7 +52,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_NAMES = 10;
 /** EPS beats the estimate beyond 2% of it (pt-calendar's verdict, the resolver's record), and the sentence says so: pt-value counts any beat; the usual move needs four moves of the last eight. */
 const SURPRISE = 0.02, REPORTS = 8, MIN_MOVES = 4;
-const beat = (actual: number, est: number) => (est === 0 ? actual : (actual - est) / Math.abs(est)) > SURPRISE;
+const beat = (actual: number, est: number) => (est === 0 ? actual : (actual - est) / Math.abs(est)) > SURPRISE + 1e-9; // exactly 2% is in line: 2.04 against 2.00 divides to 0.02000000000000002
 /** A company still pays while its last ex-dividend date is within this many days (a yearly payer included). */
 const PAYING_DAYS = 400;
 /** Two payments of one amount this many days apart are one payment the source dated twice (Bio-Techne, Aug 17 and Aug 24, 2026). */
@@ -329,7 +329,7 @@ export class PtAnswer {
     if (self && finite(self.marketCap)) {
       const rank = p.rows.filter((r) => finite(r.marketCap) && r.marketCap > self.marketCap!).length + 1;
       const pes = others.map((r) => r.pe).filter((v): v is number => finite(v) && v > 0);
-      const pe = finite(self.pe) && self.pe > 0 && pes.length ? `; its P/E of ${num(self.pe, 1)} compares with a median of ${num(median(pes), 1)} for its peers` : '';
+      const pe = finite(self.pe) && self.pe > 0 && pes.length ? `; its P/E of ${self.pe >= 1000 ? 'over 999' : num(self.pe, 1)} compares with a median of ${num(median(pes), 1)} for its peers` : '';
       s = say`${s} Among these ${p.rows.length} companies ${n} ranks ${ordinal(rank)} by market cap (${usd(self.marketCap, { compact: true })})${pe}.`;
     }
     return s;

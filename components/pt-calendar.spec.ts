@@ -1,5 +1,5 @@
 import { eventsDemo, type EventItem } from '../src/typologies';
-import { buildMonth, PtCalendar, shiftMonth } from './pt-calendar';
+import { buildMonth, PtCalendar, shiftMonth, verdictOf } from './pt-calendar';
 import { CTX_ASK, type CtxAsk } from '../src/context/click';
 import { basics, demo, render, settle, withData } from './_spec';
 
@@ -251,7 +251,7 @@ describe('pt-calendar rows: what to expect from each event', () => {
     const { of, line } = await rowsOf(OCT27);
     const msft = of('MSFT');
     expect(line(msft, 'pt-cal-row-cue')).toBe('±4.7%');
-    expect(line(msft, 'pt-cal-row-hint')).toBe('Beat by >2%: 7 of 8 · rose after 5 of 8');
+    expect(line(msft, 'pt-cal-row-hint')).toBe('Beat >2%: 7 of 8 · rose after 5 of 8');
     // the bars stay (Romeo: "le barrette restano, erano meglio"): the move after each of its last reports, up green, down red
     expect([...msft.querySelectorAll('svg.pt-cal-row-bars rect')].map((r) => r.getAttribute('class')))
       .toEqual(['pt-t-pos', 'pt-t-neg', 'pt-t-pos', 'pt-t-pos', 'pt-t-neg', 'pt-t-pos', 'pt-t-pos', 'pt-t-neg']);
@@ -271,6 +271,9 @@ describe('pt-calendar rows: what to expect from each event', () => {
     expect(z.querySelector('svg.pt-cal-row-bars')).toBeNull();
     expect(z.querySelector('.pt-cal-row-cue')!.textContent!.trim()).toBe('');
     expect(z.querySelector('.pt-cal-row-hint')!.textContent!.trim()).toBe('EPS est. $1.00');
+  });
+  it('the verdict: exactly 2% either side is in line, whatever the division leaves in the last digit (2.04 and 1.96 against 2.00)', () => {
+    expect([verdictOf(2.04, 2), verdictOf(1.96, 2), verdictOf(2.05, 2), verdictOf(1.95, 2)]).toEqual(['inline', 'inline', 'beat', 'miss']);
   });
   it('after a report: the move it made against its usual size, and the verdict; until a session trades it, its usual move', async () => {
     const { of, line } = await rowsOf(OCT27);
@@ -464,7 +467,7 @@ describe('pt-calendar grid: the hint in the chip, a company chip leads to its pa
       const got = ask(link);
       expect(got?.kind).toBe('earnings');
       const d = got!.kind === 'earnings' ? got!.d : null;
-      expect(d).toMatchObject({ ticker: 'MSFT', title: 'Microsoft', cue: '±4.7%', hint: 'Beat by >2%: 7 of 8 · rose after 5 of 8', page: { href: '/stocks/msft/earnings/' } });
+      expect(d).toMatchObject({ ticker: 'MSFT', title: 'Microsoft', cue: '±4.7%', hint: 'Beat >2%: 7 of 8 · rose after 5 of 8', page: { href: '/stocks/msft/earnings/' } });
       expect(d!.when).toBe(row.querySelector('.pt-cal-row-when')!.textContent!.trim());
       expect(d!.bars!.bars).toHaveLength(8);
     }

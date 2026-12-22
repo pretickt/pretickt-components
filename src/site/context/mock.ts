@@ -12,7 +12,7 @@ export const CTX_EARNINGS_AHEAD: ClickNote = {
   ...base, from: { path: '/earnings-calendar/', title: 'Earnings calendar November 2026' }, kind: 'earnings',
   d: {
     title: 'Nvidia', ticker: 'NVDA', logo: '/logos/nvda.55199575.webp', out: false, cue: '±7.0%', cueTone: 'est',
-    when: 'Wed, Nov 18 · after the close · reacts Thu', hint: 'Beat by >2%: 7 of 8 · rose after 5 of 8',
+    when: 'Wed, Nov 18 · after the close · reacts Thu', hint: 'Beat >2%: 7 of 8 · rose after 5 of 8',
     bars: miniBars([8.1, -3.2, 16.4, -6.1, 9.3, 2.4, -8.5, 3.1]),
     said: say`${NVDA} reports Wed, Nov 18 (confirmed), after the close; the stock reacts Thu, Nov 19. In the session after each of its last 8 reports it moved ±7.0% on average. It beat the EPS estimate by more than 2% in 7 of its last 8 reports.`,
     facts: 'EPS est. $1.25 · revenue est. $54.9B', page: { href: '/stocks/nvda/earnings/', label: 'Nvidia earnings date, estimates and record' },

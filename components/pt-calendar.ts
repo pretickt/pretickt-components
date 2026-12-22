@@ -123,7 +123,8 @@ export function usualMove(moves: readonly number[] | null | undefined): number |
 export function verdictOf(actual: number | null, est: number | null): 'beat' | 'inline' | 'miss' | null {
   if (actual == null || est == null) return null;
   const s = est === 0 ? actual : (actual - est) / Math.abs(est);
-  return s > SURPRISE ? 'beat' : s < -SURPRISE ? 'miss' : 'inline';
+  // exactly 2% is in line: 2.04 against 2.00 divides to 0.02000000000000002
+  return s > SURPRISE + 1e-9 ? 'beat' : s < -SURPRISE - 1e-9 ? 'miss' : 'inline';
 }
 const verdictPhrase = (actual: number, est: number) => {
   const v = verdictOf(actual, est)!;
@@ -222,7 +223,7 @@ function earningsRow(e: Earnings, asOf: string, closed: ReadonlySet<string>): Ro
       : `${dayLabel(e.date)}${t ? ` · ${t}` : ''}${on && on !== e.date ? ` · reacts ${WEEKDAY[weekday(on)]}` : ''}`;
     const ups = moves.filter((v) => v > 0).length;
     hint = u == null ? (m.epsEst != null ? `EPS est. ${money(m.epsEst)}` : '')
-      : upper([record ? `beat by >2%: ${record.beats} of ${record.of}` : '', `rose after ${ups} of ${n}`].filter(Boolean).join(' · '));
+      : upper([record ? `beat >2%: ${record.beats} of ${record.of}` : '', `rose after ${ups} of ${n}`].filter(Boolean).join(' · '));
     const tail = (usual ? ` In the session after each of its last ${n} reports it moved ${usual} on average.` : '') +
       (record ? ` It beat the EPS estimate by more than 2% in ${record.beats} of its last ${record.of} reports.` : '') +
       (u == null && m.epsEst != null ? ` The EPS estimate is ${money(m.epsEst)}.` : '');

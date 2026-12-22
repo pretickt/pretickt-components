@@ -46,7 +46,7 @@ describe('pt-click-box: what the reader clicked, at the top of the company page'
     const t = text();
     expect(t).toContain('Wed, Nov 18 · after the close · reacts Thu');
     expect(t).toContain('±7.0%');
-    expect(t).toContain('Beat by >2%: 7 of 8 · rose after 5 of 8');
+    expect(t).toContain('Beat >2%: 7 of 8 · rose after 5 of 8');
     expect(el.querySelectorAll('svg.pt-cal-row-bars rect')).toHaveLength(8);
     expect(t).toContain('EPS est. $1.25 · revenue est. $54.9B');
     expect(t).toContain('It beat the EPS estimate by more than 2% in 7 of its last 8 reports.');

@@ -95,6 +95,9 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'peers', ticker: 'NVDA' }, { 'screen@1': screen(rows) })).toBe(
       'The peers of Nvidia NVDA by industry and size include Broadcom AVGO, AMD and Qualcomm QCOM. Among these 5 companies Nvidia NVDA ranks ' +
       '1st by market cap ($4.4T); its P/E of 45.2 compares with a median of 30.0 for its peers.');
+    // earnings near zero make a multiple in the thousands that says nothing (Ondas, www, 2026-12-22)
+    const zero = rows.map((r) => (r.self ? { ...r, pe: 185548304647664450 } : r));
+    expect(await text({ topic: 'peers', ticker: 'NVDA' }, { 'screen@1': screen(zero) })).toContain('; its P/E of over 999 compares with a median of 30.0 for its peers.');
   });
   it('financials: the latest quarter\'s revenue and its growth over a year, then EPS, free cash flow and net margin', async () => {
     const q = (period: string, fiscal: string, revenue: number) => ({ period, fiscal, revenue, eps: 1.05, fcf: 13.45e9, grossMargin: 0.72, operatingMargin: 0.6,
@@ -226,6 +229,9 @@ describe('pt-answer', () => {
     // a report before the open moved that session, not the next (ADI, Nov 24, 2026: «fell 17.4% the next session» — it fell that day)
     const bmo = [...past.slice(0, 3), r('2026-08-27', { time: 'bmo', epsEst: 1.01, epsActual: 1.05, move: -0.174 })];
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(bmo))).toContain('; the stock fell 17.4% that session.');
+    // exactly 2% above is in line, whatever the division leaves in the last digit (2.04 against 2.00 is 0.02000000000000002; State Street, the review of 2026-12-22)
+    const exact = [...past.slice(0, 3), r('2026-08-27', { epsEst: 2, epsActual: 2.04 })];
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(exact))).toContain('by more than 2% in 3 of its last 4 reports');
     // the latest session's own report, its numbers not in yet: still the next one
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([r(ASOF, { confirmed: true })]))).toBe(
       'Nvidia NVDA reports its next earnings on Friday, Oct 16, 2026, after the close, a date the company has confirmed.');

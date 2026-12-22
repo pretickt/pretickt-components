@@ -1,7 +1,7 @@
 /**
  * Which companies are on this list today (biggest movers, 52-week extremes, undervalued, insider buying, upgrades and downgrades,
  * golden and death crosses, low P/E, Piotroski 8–9, unusual volume, peers)?
- * @version 2.7.1
+ * @version 2.7.2
  * @evidence DataForSEO: "biggest stock losers today", "52 week low stocks", "undervalued stocks" (launch/data/08c-serp-undervalued-stocks.json)
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a row answers the click's ask with its rank and columns, the list as the page titles it
  * @evidence stockanalysis.com / finviz market-mover tables; beta: peers table on the company page
@@ -11,7 +11,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { answer, type CtxCol, Pt } from '@pretickt/components/context';
 import { MORE_STEP, PtLogo, PtMore, PtSortTh, useSort } from '@pretickt/components/ds';
-import { date, href, money, num, pct, plainName, stockHref, tone, usd } from '@pretickt/components/format';
+import { date, distance, href, money, multiple, num, pct, plainName, stockHref, tone, usd } from '@pretickt/components/format';
 import { SCREEN_MAX, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 type Cell = { text: string; tone?: string };
@@ -24,7 +24,7 @@ const COLS = {
   rating: { label: 'Rating change', cell: (r: ScreenRow): Cell => (r.rating ? { text: `${r.rating.dir === 'up' ? 'Upgrade' : 'Downgrade'} · ${r.rating.firm}`,
     tone: `pt-t-${r.rating.dir === 'up' ? 'pos' : 'neg'}` } : { text: '—' }), value: (r: ScreenRow) => r.rating?.date ?? null },
   cross: { label: 'Crossed', cell: (r: ScreenRow): Cell => ({ text: r.cross ? date(r.cross) : '—' }), value: (r: ScreenRow) => r.cross ?? null },
-  peVsSector: { label: 'P/E vs sector', cell: (r: ScreenRow) => signed(r.peVsSector ?? null), value: (r: ScreenRow) => r.peVsSector ?? null },
+  peVsSector: { label: 'P/E vs sector', cell: (r: ScreenRow) => signed(r.peVsSector ?? null, distance(r.peVsSector)), value: (r: ScreenRow) => r.peVsSector ?? null },
   fscore: { label: 'F-score', cell: (r: ScreenRow): Cell => ({ text: r.fscore == null ? '—' : `${r.fscore}/9` }), value: (r: ScreenRow) => r.fscore ?? null },
 };
 /** What a row's link to one of the company's pages says to a screen reader, after the company. */
@@ -73,7 +73,7 @@ type Row = { r: ScreenRow; rank: number; chg: Cell; extra: Cell[]; spark: Return
                 <td class="pt-num">{{ money(x.r.close) }}</td>
                 <td class="pt-num"><span [class]="x.chg.tone">{{ x.chg.text }}</span></td>
                 @for (c of x.extra; track $index) {<td class="pt-num">@if (c.tone) {<span [class]="c.tone">{{ c.text }}</span>} @else {<ng-container>{{ c.text }}</ng-container>}</td>}
-                <td class="pt-num">{{ x.r.pe == null || x.r.pe <= 0 ? '—' : num(x.r.pe, 1) }}</td>
+                <td class="pt-num">{{ x.r.pe == null || x.r.pe <= 0 ? '—' : multiple(x.r.pe) }}</td>
                 <td class="pt-num">{{ usd(x.r.marketCap, { compact: true }) }}</td>
                 <td>@if (x.spark; as sp) {<svg [attr.class]="sp.cls" viewBox="0 0 60 20" aria-hidden="true"><polyline [attr.points]="sp.points" /></svg>}</td>
               </tr>
@@ -144,7 +144,7 @@ export class PtScreen {
   }
   protected readonly plainName = plainName;
   protected readonly money = money;
-  protected readonly num = num;
+  protected readonly multiple = multiple;
   protected readonly usd = usd;
   protected readonly date = date;
 }
