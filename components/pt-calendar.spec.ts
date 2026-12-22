@@ -251,7 +251,7 @@ describe('pt-calendar rows: what to expect from each event', () => {
     const { of, line } = await rowsOf(OCT27);
     const msft = of('MSFT');
     expect(line(msft, 'pt-cal-row-cue')).toBe('±4.7%');
-    expect(line(msft, 'pt-cal-row-hint')).toBe('Beat 7 of 8 · rose after 5 of 8');
+    expect(line(msft, 'pt-cal-row-hint')).toBe('Beat by >2%: 7 of 8 · rose after 5 of 8');
     // the bars stay (Romeo: "le barrette restano, erano meglio"): the move after each of its last reports, up green, down red
     expect([...msft.querySelectorAll('svg.pt-cal-row-bars rect')].map((r) => r.getAttribute('class')))
       .toEqual(['pt-t-pos', 'pt-t-neg', 'pt-t-pos', 'pt-t-pos', 'pt-t-neg', 'pt-t-pos', 'pt-t-pos', 'pt-t-neg']);
@@ -300,7 +300,7 @@ describe('pt-calendar rows: what to expect from each event', () => {
     const more = of('MSFT').querySelector('.pt-cal-row-more')!;
     const said = more.querySelector('.pt-cal-row-say')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(said).toBe('Microsoft MSFT reports Wed, Oct 28 (confirmed), after the close; the stock reacts Thu, Oct 29. ' +
-      'In the session after each of its last 8 reports it moved ±4.7% on average. It beat the EPS estimate in 7 of its last 8 reports.');
+      'In the session after each of its last 8 reports it moved ±4.7% on average. It beat the EPS estimate by more than 2% in 7 of its last 8 reports.');
     expect(more.querySelector('a.pt-mention')!.getAttribute('href')).toBe('/stocks/msft/');
     expect(more.textContent).toContain('EPS est. $3.68 · revenue est. $77.4B');
     const news = [...more.querySelectorAll('.pt-news-item')];
@@ -464,7 +464,7 @@ describe('pt-calendar grid: the hint in the chip, a company chip leads to its pa
       const got = ask(link);
       expect(got?.kind).toBe('earnings');
       const d = got!.kind === 'earnings' ? got!.d : null;
-      expect(d).toMatchObject({ ticker: 'MSFT', title: 'Microsoft', cue: '±4.7%', hint: 'Beat 7 of 8 · rose after 5 of 8', page: { href: '/stocks/msft/earnings/' } });
+      expect(d).toMatchObject({ ticker: 'MSFT', title: 'Microsoft', cue: '±4.7%', hint: 'Beat by >2%: 7 of 8 · rose after 5 of 8', page: { href: '/stocks/msft/earnings/' } });
       expect(d!.when).toBe(row.querySelector('.pt-cal-row-when')!.textContent!.trim());
       expect(d!.bars!.bars).toHaveLength(8);
     }

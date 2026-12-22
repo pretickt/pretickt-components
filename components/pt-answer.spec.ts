@@ -209,17 +209,17 @@ describe('pt-answer', () => {
     const answers = (items: unknown[]) => ({ 'events@1': { asOf: ASOF, items }, 'company@1': company });
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([...past, next]))).toBe(
       'Nvidia NVDA reports its next earnings on Thursday, Nov 19, 2026, after the close, a date the company has confirmed. Analysts expect EPS of ' +
-      '$1.25 on revenue of $54.6B. Nvidia beat the EPS estimate in 4 of its last 4 reports, and the stock moved ±3.8% on average the session after. ' +
+      '$1.25 on revenue of $54.6B. Nvidia beat the EPS estimate by more than 2% in 4 of its last 4 reports, and the stock moved ±3.8% on average the session after. ' +
       'The last report, on Aug 27, 2026: EPS of $1.05 against $1.01 expected and revenue of $46.7B against $46B; the stock fell 0.8% the next session.');
     // an estimated date, no estimates yet, a miss: said as they are
     const guess = r('2026-11-19', { time: null, confirmed: false });
     const missed = [...past.slice(0, 3), r('2026-08-27', { epsEst: 1.01, epsActual: 0.9, move: null })];
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([...missed, guess]))).toBe(
       'Nvidia NVDA reports its next earnings on Thursday, Nov 19, 2026, an estimated date the company has not confirmed yet. Nvidia beat the EPS ' +
-      'estimate in 3 of its last 4 reports. The last report, on Aug 27, 2026: EPS of $0.90 against $1.01 expected.');
+      'estimate by more than 2% in 3 of its last 4 reports. The last report, on Aug 27, 2026: EPS of $0.90 against $1.01 expected.');
     // no date ahead
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(past))).toBe(
-      'Nvidia NVDA has not scheduled its next earnings report yet. Nvidia beat the EPS estimate in 4 of its last 4 reports, and the stock moved ±3.8% ' +
+      'Nvidia NVDA has not scheduled its next earnings report yet. Nvidia beat the EPS estimate by more than 2% in 4 of its last 4 reports, and the stock moved ±3.8% ' +
       'on average the session after. The last report, on Aug 27, 2026: EPS of $1.05 against $1.01 expected and revenue of $46.7B against $46B; ' +
       'the stock fell 0.8% the next session.');
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([]))).toBe('No earnings report of Nvidia NVDA is on record yet.');

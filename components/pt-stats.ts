@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.4
+ * @version 1.2.5
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -45,10 +45,16 @@ export function yearBars(s: Pick<Stats, 'years' | 'spy'>) {
   }) };
 }
 
-/** A label's box in chart units: monospace, 0.6 em a character, 0.8 em above its baseline to 0.2 em below, centred on `x`; 1 unit apart. */
-const box = (text: string, x: number, y: number, fs: number) => { const w = (text.length * 0.6 * fs) / 2 + 0.5; return { x1: x - w, x2: x + w, y1: y - 0.8 * fs - 0.5, y2: y + 0.2 * fs + 0.5 }; };
-type Box = ReturnType<typeof box>;
-const touch = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+/**
+ * Two labels too close, in chart units (monospace, 0.6 em a character, centred on `x`): their figures, 0.8 em above the baseline to 0.2 em below,
+ * under 1 unit apart; or their text boxes, 0.98 em above to 0.31 em below as Chrome measures Geist Mono, one into the other (Wendy's «+45%» and
+ * «+30%», 2026-12-22).
+ */
+interface Lab { text: string; x: number; y: number }
+function close(a: Lab, b: Lab, fs: number): boolean {
+  const dx = Math.abs(a.x - b.x) - (a.text.length + b.text.length) * 0.3 * fs, dy = Math.abs(a.y - b.y);
+  return (dx < 1 && dy < fs + 1) || (dx < 0 && dy < 1.29 * fs);
+}
 
 /**
  * Where the swings' labels go (growth loop, 2026-12-12: Nvidia's «+154%» and «+31%» on top of each other at the right edge): each above a
@@ -63,7 +69,7 @@ export function placeLabels(labs: readonly { text: string; x: number; turn: numb
   for (const i of order) {
     const l = labs[i]!, fs = l.main ? LAB_FS.phone : LAB_FS.wide, above = l.turn - 8, below = l.turn + 15;
     const free = (y: number) => placed.every((p) => { const o = labs[p.i]!, f = l.main && o.main ? LAB_FS.phone : LAB_FS.wide;
-      return !touch(box(l.text, l.x, y, f), box(o.text, o.x, p.y, f)); });
+      return !close({ ...l, y }, { ...o, y: p.y }, f); });
     const near = l.up ? [above, below] : [below, above], tries = near.map((y) => Math.max(lo, Math.min(hi, y)));
     for (let k = 2; k <= hi; k += 2) tries.push(...near.map((y, j) => y + ((l.up ? j === 0 : j === 1) ? -k : k)).filter((y) => y >= lo && y <= hi));
     const y = tries.find(free);

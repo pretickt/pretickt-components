@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.12.3
+ * @version 1.12.4
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -50,7 +50,7 @@ const SESSION = { bmo: 'before the open', amc: 'after the close' } as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A day's reports listed by their time, up to ten names each, the rest counted. */
 const DAY_NAMES = 10;
-/** EPS beats the estimate beyond 2% of it (pt-calendar's verdict, the resolver's record); the usual move needs four moves of the last eight. */
+/** EPS beats the estimate beyond 2% of it (pt-calendar's verdict, the resolver's record), and the sentence says so: pt-value counts any beat; the usual move needs four moves of the last eight. */
 const SURPRISE = 0.02, REPORTS = 8, MIN_MOVES = 4;
 const beat = (actual: number, est: number) => (est === 0 ? actual : (actual - est) / Math.abs(est)) > SURPRISE;
 /** A company still pays while its last ex-dividend date is within this many days (a yearly payer included). */
@@ -415,7 +415,7 @@ export class PtAnswer {
     const rated = past.filter((i) => finite(i.meta.epsActual) && finite(i.meta.epsEst));
     const moves = past.map((i) => i.meta.move).filter(finite);
     const usual = moves.length >= MIN_MOVES ? `, and the stock moved ±${level(moves.reduce((s, m) => s + Math.abs(m), 0) / moves.length)} on average the session after` : '';
-    const record = rated.length ? ` ${short} beat the EPS estimate in ${rated.filter((i) => beat(i.meta.epsActual!, i.meta.epsEst!)).length} of its last ${many(rated.length, 'report')}${usual}.` : '';
+    const record = rated.length ? ` ${short} beat the EPS estimate by more than 2% in ${rated.filter((i) => beat(i.meta.epsActual!, i.meta.epsEst!)).length} of its last ${many(rated.length, 'report')}${usual}.` : '';
     const last = past.at(-1);
     let lastSaid = '';
     if (last) {

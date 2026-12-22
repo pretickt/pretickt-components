@@ -79,19 +79,25 @@ describe('pt-stats', () => {
   });
 
   it('the chart\'s labels never touch: all of them at the wide size, the main ones at the phone\'s; only the latest swing\'s may go, its figure in the table', () => {
+    // the text's own box as Chrome measures it (Geist Mono, 2026-12-22, 10 and 17 units alike): 0.98 em above the baseline, 0.31 em below
     // made up: the largest rise to 142, a fall of 40% weeks later and a rise back to 135 — the two rises' labels on top of each other before 2026-12-12
     const s = base(), path = [...s.path.filter((p) => p.t <= '2026-07-09'), { t: '2026-07-31', c: 110 }, { t: '2026-08-20', c: 85.2 }, { t: '2026-08-25', c: 135 }, { t: '2026-09-30', c: 128 }];
     const sw = (kind: 'fall' | 'rise', from: string, to: string, fromClose: number, toClose: number, open = false): StatsSwing =>
       ({ kind, from, to, fromClose, toClose, size: toClose / fromClose - 1, sessions: 20, back: null, first: false, open });
     const swings = [...s.swings.slice(0, -1), { ...s.swings.at(-1)!, to: '2026-07-09', toClose: 142, open: false },
       sw('fall', '2026-07-09', '2026-08-20', 142, 85.2), sw('rise', '2026-08-20', '2026-08-25', 85.2, 135, true)];
-    const box = (text: string, x: number, y: number, fs: number) => { const w = text.length * 0.6 * fs; return { x1: x - w / 2, x2: x + w / 2, y1: y - 0.8 * fs, y2: y + 0.2 * fs }; };
+    const box = (text: string, x: number, y: number, fs: number) => { const w = text.length * 0.6 * fs; return { x1: x - w / 2, x2: x + w / 2, y1: y - 0.98 * fs, y2: y + 0.31 * fs }; };
     const touch = (a: ReturnType<typeof box>, b: ReturnType<typeof box>) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
     const pairs = (c: NonNullable<ReturnType<typeof swingChart>>, mainOnly: boolean, fs: number) => {
       const ls = c.swings.filter((w) => w.ly !== null && (!mainOnly || w.main)).map((w) => ({ w, b: box(pct(w.size, 0), Number(w.lx), Number(w.ly), fs) }));
       return ls.flatMap((a, i) => ls.slice(i + 1).filter((b) => touch(a.b, b.b)).map((b) => `${pct(a.w.size, 0)} / ${pct(b.w.size, 0)}`));
     };
-    for (const p of [{ swings, path }, { swings, path: path.slice(0, -1) }, s]) {   // the crowded end inside the chart, at its right edge, the demo
+    // Wendy's (www, data of Dec 21, 2026): eight turns in ten months, «+45%» and «+30%» one into the other
+    const turns: [string, number][] = [['2021-12-14', 17.34], ['2022-05-11', 12.7], ['2023-05-15', 19.41], ['2024-07-08', 13.76], ['2024-10-28', 18], ['2026-02-17', 6.64], ['2026-02-19', 7.89],
+      ['2026-05-04', 6.32], ['2026-05-13', 7.91], ['2026-06-22', 6.07], ['2026-07-01', 8.8], ['2026-07-24', 6.88], ['2026-08-25', 8.97], ['2026-10-05', 6.05], ['2026-12-04', 9.71], ['2026-12-21', 9.7]];
+    const wendys = { path: turns.map(([t, c]) => ({ t, c })), swings: turns.slice(1, -1).map(([to, toClose], i) =>
+      sw(toClose < turns[i]![1] ? 'fall' : 'rise', turns[i]![0], to, turns[i]![1], toClose, i === turns.length - 3)) };
+    for (const p of [{ swings, path }, { swings, path: path.slice(0, -1) }, s, wendys]) {   // the crowded end inside the chart, at its right edge, the demo
       const c = swingChart({ ...s, ...p })!;
       expect(pairs(c, false, LAB_FS.wide)).toEqual([]);
       expect(pairs(c, true, LAB_FS.phone)).toEqual([]);
