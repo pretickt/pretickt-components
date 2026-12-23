@@ -84,14 +84,15 @@ function weekly(dates: string[], idx: number[]): number[] {
 
 /**
  * One ticker's cards and its episodes for the pooled table (`pool`, keyed `card:state`, every episode of the window). Null under a year of
- * closes. `today.hi52`: the 52-week high the hub's badge reads (the traded intraday highs), so the card agrees with it.
+ * closes. `from`: the past times, `since` and the weekly chart start at its session (the last on or before it), for a fund whose earlier closes are known to be
+ * wrong (the platform's fund-pins.ts); today's values still read every close, as the hub's badges do. `today.hi52`: the 52-week high the hub's badge reads (the traded intraday highs), so the card agrees with it.
  */
-export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<string, number> | null; today?: { hi52?: number | null } }):
+export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<string, number> | null; today?: { hi52?: number | null }; from?: string }):
   { payload: { asOf: string; since: string; fullWindow: boolean; close: number; daily: { t: string[]; c: number[] }; weekly: { t: string[]; c: number[] }; cards: CardOut[] };
     pool: Record<string, PoolEpisode[]> } | null {
-  const { dates, closes } = s, L = closes.length;
+  const { dates, closes } = s, L = closes.length, pinned = o.from ? Math.max(0, dates.filter((d) => d <= o.from!).length - 1) : 0;
   if (L < TECH.MIN_SESSIONS) return null;
-  const market = o.spy != null, ws = Math.max(0, L - TECH.WINDOW), last = closes[L - 1]!;
+  const market = o.spy != null, ws = Math.max(0, L - TECH.WINDOW, pinned), last = closes[L - 1]!;
   const all = Array.from({ length: L }, (_, i) => i);
   const D = all.slice(-252), W = weekly(dates, all.slice(ws));
   const pool: Record<string, PoolEpisode[]> = {};
@@ -157,7 +158,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const near = all.map((i) => level[i] != null && (kind === 'support'
       ? C(i) >= level[i]! && C(i) / level[i]! - 1 <= TECH.NEAR : C(i) <= level[i]! && level[i]! / C(i) - 1 <= TECH.NEAR));
     const states = [state(kind, 'near', near, 0, true, level, kind)];
-    const turns = (lv?.turns ?? []).flatMap((p) => { const t = onChart(dates[srAt + p.i]!, W); return t ? [{ t, k: p.kind === 'low' ? 'turnUp' : 'turnDown', v: px(p.price)! }] : []; });
+    const turns = (lv?.turns ?? []).flatMap((p) => { if (srAt + p.i < ws) return []; const t = onChart(dates[srAt + p.i]!, W); return t ? [{ t, k: p.kind === 'low' ? 'turnUp' : 'turnDown', v: px(p.price)! }] : []; });
     cards.push({ key: kind, state: !lv ? 'none' : lv.near ? 'near' : 'far',
       now: { level: lv ? px(lv.price) : null, dist: lv ? r4(lv.distPct / 100) : null, touches: lv?.touches ?? null,
         // the turns by direction: a level is made of lows (the price turned up) and highs (it turned down), often both — the count alone said

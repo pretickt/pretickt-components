@@ -103,6 +103,19 @@ describe('technicals@1: a stock\'s technical cards and what happened the other t
     expect(c.now['ago']).toBeGreaterThanOrEqual(1);
   });
 
+  it('`from`: the past times, the five years and the weekly chart start there; today\'s values read every close (a pinned fund, 2026-12-23)', () => {
+    const { s, spy } = demoSeries('NVDA', 1764), asOf = s.dates.at(-1)!;
+    const from = s.dates[1300]!, a = computeTechnicals(s, { asOf, spy })!, b = computeTechnicals(s, { asOf, spy, from })!;
+    expect(b.payload).toMatchObject({ since: from, fullWindow: false, close: a.payload.close });
+    expect(b.payload.cards.map((c) => [c.key, c.state, c.now.level ?? null, c.now.ma ?? null, c.now.rsi ?? null])).toEqual(a.payload.cards.map((c) => [c.key, c.state, c.now.level ?? null, c.now.ma ?? null, c.now.rsi ?? null]));
+    for (const [k, eps] of Object.entries(b.pool)) { expect(eps.every((e) => e.t >= from), k).toBe(true); expect(eps.length).toBeLessThanOrEqual(a.pool[k]!.length); }
+    expect(Object.values(b.pool).flat().length).toBeGreaterThan(0);
+    expect(b.payload.weekly.t[0]! >= from).toBe(true);
+    for (const c of b.payload.cards) if (c.chart.range === 'weekly') for (const m of c.chart.marks) expect(b.payload.weekly.t).toContain(m.t);
+    expect(TechnicalsPayload.safeParse({ ...b.payload, ticker: 'X', name: 'N', kind: 'etf' }).success).toBe(true);
+    // before the window: the window
+    expect(computeTechnicals(s, { asOf, spy, from: '1990-01-01' })).toEqual(a);
+  });
   it('under a year of closes: nothing', () => {
     const { s, spy } = demoSeries('NEW', 200);
     expect(computeTechnicals(s, { asOf: s.dates.at(-1)!, spy })).toBeNull();
