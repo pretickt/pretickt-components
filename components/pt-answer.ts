@@ -366,7 +366,7 @@ export class PtAnswer {
     if (!ins.items.length && ins.filed === false) return say`No SEC Form 4 filing by the officers and directors of ${n} is on record here, so their trades are not known.`;
     // a list that stops at its longest starts on its oldest day, not twelve months ago (Verizon, Walmart, Snowflake on www, 2026-12-23)
     const since = ins.items.length >= INSIDER_LIST ? date(ins.items.reduce((a, i) => (i.date < a ? i.date : a), ins.items[0]!.date)) : null;
-    if (!trades.length) return say`No purchase or sale of ${n} stock by its officers and directors was reported ${since ? `since ${since}` : 'in the last 12 months'}.`;
+    if (!trades.length) return say`No purchase or sale of ${n} stock by its officers and directors ${since ? `has been reported since ${since}` : 'was reported in the last 12 months'}.`;
     const side = (type: 'buy' | 'sell', one: string) => {
       const list = trades.filter((i) => i.type === type);
       const value = list.reduce((s, i) => s + (i.value ?? 0), 0);

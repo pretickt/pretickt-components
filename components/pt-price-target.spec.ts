@@ -237,7 +237,7 @@ describe('the average target week by week (the trend under the chart): its legs,
     expect(at([...many(2, '2026-09-10', false), ...many(2, '2026-09-11', true)])).toBe(': 2 cuts and 2 raises since then.');
     expect(at([...many(1, '2026-09-10', false), ...many(1, '2026-09-11', true)])).toBe(': 1 cut and 1 raise since then.');
     expect(at(many(2, '2026-09-10', false))).toBe(': 2 cuts since then.');
-    expect(at([rv('2026-09-10', 'New', null, 300)])).toBe('.');
+    expect(at([rv('2026-09-10', 'New', null, 300)])).toBe('. No raise or cut since then: new targets came in or old ones expired.'); // as many firms, a lower average
     const flat = [wk('2026-08-14', 320), wk('2026-08-28', 332), wk('2026-09-04', 322), wk('2026-11-13', 331)];
     expect(said(trendText(nvda, flat, many(1, '2026-09-10', false)))).toBe(
       'The average price target for Nvidia NVDA peaked at $332 in the week to Aug 28, 2026 and is at $331 now: 1 cut since then.');
@@ -253,20 +253,38 @@ describe('the average target week by week (the trend under the chart): its legs,
     expect(said(trendText(nvda, still, many(1, '2026-03-01', true)))).toBe(
       'The average price target for Nvidia NVDA has held at about $301 over the last 12 months: 1 raise.');
   });
+  // SAP and NTLA on www, 2026-12-22: as many firms as at the turn and not one raise or cut, yet «has fallen 16% since» read as analysts changing their minds. One target
+  // came in and one expired; a firm back after its target expired is neither a raise nor a cut either, so the sentence names what is always true
+  it('as many firms, no raise or cut, an average that moved: it came from new targets and expired ones, and says so', () => {
+    const sap = mention('SAP', 'SAP SE', null), ntla = mention('NTLA', 'Intellia Therapeutics, Inc.', null);
+    const sapWeeks = [wk('2026-10-05', 321.17, 6), wk('2026-10-19', 319.43, 7), wk('2026-10-26', 388.25, 8), wk('2026-11-23', 388.25, 8), wk('2026-12-01', 371.22, 9), wk('2026-12-08', 327.88, 8), wk('2026-12-22', 327.88, 8)];
+    const sapTargets = [rv('2026-10-22', 'D.A. Davidson', null, 800), rv('2026-10-22', 'TD Cowen', 250, 275), rv('2026-10-23', 'Barclays', 243, 288), rv('2026-12-01', 'KeyBanc', null, 235)];
+    expect(said(trendText(sap, sapWeeks, sapTargets))).toBe(`The average price target for ${plainName('SAP SE')} SAP peaked at $388 in the week to Oct 26, 2026 and has fallen 16% since, to $328. ` +
+      'No raise or cut since then: new targets came in or old ones expired.');
+    const ntlaWeeks = [wk('2026-10-05', 22.41, 17), wk('2026-10-12', 21.47, 17), wk('2026-11-02', 21.71, 14), wk('2026-11-09', 21.31, 13), wk('2026-11-16', 22.54, 13), wk('2026-12-22', 22.54, 13)];
+    expect(said(trendText(ntla, ntlaWeeks, [rv('2026-10-06', 'Barclays', 24, 8), rv('2026-11-13', 'Citizens', null, 30)]))).toContain('to $22.54. No raise or cut since then: new targets came in or old ones expired.');
+    // a raise or a cut in between, or an average that did not move: nothing to add
+    expect(said(trendText(sap, sapWeeks, [...sapTargets, rv('2026-12-02', 'Barclays', 288, 280)]))).toMatch(/: 1 cut since then\.$/);
+    expect(said(trendText(sap, [...sapWeeks.slice(0, 4), wk('2026-12-22', 387.5, 8)], sapTargets))).not.toContain('No raise');
+    // a year: its first week can be some days older than the targets the page holds; a move within those days could be a cut the page cannot see
+    const year = (w1: number) => said(trendText(sap, [wk('2025-12-16', 300, 8), wk('2025-12-23', w1, 8), wk('2026-12-22', 280, 8)], []));
+    expect(year(300)).toContain('in 12 months (-7%). No raise or cut in that time: new targets came in or old ones expired.');
+    expect(year(280)).toMatch(/in 12 months \(-7%\)\.$/);
+  });
   // the archive lacks J.P. Morgan, Citigroup, TD Cowen and others before Oct 15, 2026: about 10 firms a company a year ago, 15 now (www, 2026-12-23)
-  it('the firms counted at both ends, when they differ; when they changed a lot, or by more than the average did, the change is not told as analysts changing their targets', () => {
+  it('the firms counted at both ends, when they differ; when they changed a lot, or by more than the average did, the sentence says it moves the average too', () => {
     const grew = [wk('2025-12-16', 8.9, 5), wk('2026-06-15', 7.4, 6), wk('2026-12-22', 6.71, 7)], wu = mention('WU', 'The Western Union Company', null);
     expect(said(trendText(wu, grew, many(6, '2026-03-01', false)))).toBe(`The average price target for ${plainName('The Western Union Company')} WU fell from $8.90 to $6.71 in 12 months (${pct(6.71 / 8.9 - 1, 0)}): 6 cuts. ` +
-      'It counts 7 firms now and 5 a year earlier: part of the change can be the firms counted, not analysts changing their targets.');
+      'It counts 7 firms now and 5 a year earlier, which also moves the average.');
     const at = (n0: number, n1: number, m1 = 310) => said(trendText(nvda, [wk('2026-08-14', 300, n0), wk('2026-08-28', 332, n0), wk('2026-11-13', m1, n1)], []))!.replace(/^.*to \$\d+\. ?/, '');
-    expect(at(30, 30)).toBe('');
+    expect(at(30, 30)).toBe('No raise or cut since then: new targets came in or old ones expired.');
     expect(at(29, 30)).toBe('It counts 30 firms now and 29 in that week.');               // 3% more firms, an average 7% lower
-    expect(at(30, 25)).toContain('It counts 25 firms now and 30 in that week: part of the change can be');   // one in six
-    expect(at(15, 16, 320)).toContain('16 firms now and 15 in that week: part of the change can be');  // the firms by 6%, the average by 4%
+    expect(at(30, 25)).toContain('It counts 25 firms now and 30 in that week, which also moves the average.');   // one in six
+    expect(at(15, 16, 320)).toContain('16 firms now and 15 in that week, which also moves the average.');  // the firms by 6%, the average by 4%
     // an average that has not moved has no change to explain
     const still = [wk('2025-12-16', 300, 10), wk('2026-12-22', 301, 15)];
     expect(said(trendText(nvda, still, []))).toBe('The average price target for Nvidia NVDA has held at about $301 over the last 12 months. It counts 15 firms now and 10 a year earlier.');
-    expect(said(trendText(nvda, [wk('2026-06-15', 200, 3), wk('2026-12-22', 206, 9)], []))).toContain('since the week to Jun 15, 2026 (+3%). It counts 9 firms now and 3 in that week: part of');
+    expect(said(trendText(nvda, [wk('2026-06-15', 200, 3), wk('2026-12-22', 206, 9)], []))).toContain('since the week to Jun 15, 2026 (+3%). It counts 9 firms now and 3 in that week, which also moves the average.');
   });
 });
 
@@ -447,6 +465,12 @@ describe('pt-price-target on a basket: its holdings\' targets, week by week', ()
     const out = asTraded(weeks, [at('2025-12-22', 100), at('2026-06-22', 105), at('2026-12-22', 110)]);
     expect(out.map((w) => [w.t, Math.round(w.price * 100) / 100, Math.round(w.target! * 100) / 100])).toEqual([['2025-12-15', 98.89, 108.78], ['2025-12-22', 100, 110], ['2026-12-22', 110, 121]]);
     expect(asTraded(weeks, [])).toEqual(weeks);
+  });
+  it("a fund whose series fails: no chart, no figure of a week left on the wrong basis; the rest of the page's words stay", async () => {
+    const r = await render(PtPriceTarget, { ticker: 'SMH', basket: true }, withData({ 'basket@1': smh, 'price-series@1': null }));
+    expect(r.el.querySelector('svg.pt-chart-svg')).toBeNull();
+    expect(r.el.querySelectorAll('circle.pt-dot, path.pt-seg')).toHaveLength(0);
+    expect(r.html()).not.toContain('NaN');
   });
   it('a sector: its value line and targets in compact dollars, never a $ with commas', async () => {
     const r = await render(PtPriceTarget, { sector: 'Technology' }, withData({ 'sector@1': tech }));

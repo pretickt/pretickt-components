@@ -8,14 +8,14 @@ export const PriceSeriesParams = z.object({
   interval: z._default(z.literal('1d'), '1d'),
   /** Divide every price by the first close of the window (1.0 = start). */
   rebase: z._default(z.boolean(), false),
-  /** Prices as traded, adjusted for splits only — what a reader saw that day, what an analyst's target was set against; absent, dividend-adjusted (returns). */
+  /** Prices as traded, restated for splits and spin-offs but never for dividends (a session without one is left out) — what a reader saw that day, what an analyst's target was set against; absent, dividend-adjusted (returns). */
   traded: z.optional(z.boolean()),
 });
 export const Bar = z.object({ t: IsoDate, o: z.number(), h: z.number(), l: z.number(), c: z.number(), v: z.number() });
 /** Per ticker, its last N sessions (N from the range), oldest first. */
 export const PriceSeriesPayload = z.array(z.object({ ticker: Ticker, points: z.array(Bar) }));
 export type PriceSeriesParams = z.output<typeof PriceSeriesParams>;
-/** One daily bar, adjusted for splits and dividends (`traded`: for splits only). Points are oldest first. */
+/** One daily bar, adjusted for splits and dividends (`traded`: never for dividends). Points are oldest first. */
 export type PriceBar = z.infer<typeof Bar>;
 export type PriceSeries = z.infer<typeof PriceSeriesPayload>;
 

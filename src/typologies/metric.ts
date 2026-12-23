@@ -82,7 +82,7 @@ export const METRIC_LABELS: Record<MetricKey, { label: string; unit: MetricItem[
   market_cap: { label: 'Market cap', unit: '$c', hint: 'Market capitalisation from the company profile.' },
   fcf_yield: { label: 'FCF yield', unit: '%', hint: 'Free cash flow of the last four reported quarters divided by market capitalisation.' },
   // a plain string (a template would keep this table out of tree-shaking); the test pins it to INSIDER_WINDOW_DAYS
-  insider_net: { label: 'Insiders', unit: '$c', hint: 'Open-market insider purchases minus sales over the last 90 days (SEC Form 4 filings).' },
+  insider_net: { label: 'Insiders', unit: '$c', hint: 'Reported insider purchases minus sales over the last 90 days (SEC Form 4 filings).' },
   earnings_in: { label: 'Earnings in', unit: 'd', hint: 'Calendar days until the next scheduled earnings report (provider estimate until confirmed).' },
   news: { label: 'News', unit: '', hint: 'Stories published in the last session; each dot is one story, coloured by its sentiment as classified by AI.' },
   off_high: { label: 'Off 52w high', unit: '%', hint: 'Last close versus the highest intraday price of the last 52 weeks.' },

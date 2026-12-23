@@ -135,7 +135,7 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': full('buy') })).toBe(
       'Since Mar 2, 2026 Coca-Cola KO insiders reported 1 purchase worth $1K and no sales on SEC Form 4. The latest: Jane Doe bought 100 shares at $10.00 on Oct 10, 2026.');
     expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': full('other') })).toBe(
-      'No purchase or sale of Coca-Cola KO stock by its officers and directors was reported since Mar 2, 2026.');
+      'No purchase or sale of Coca-Cola KO stock by its officers and directors has been reported since Mar 2, 2026.');
     // no Form 4 on record at all is another fact than a quiet year (ASML, Shopify and five more on www, 2026-11-15)
     expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': { asOf: ASOF, items: [], filed: false } })).toBe(
       'No SEC Form 4 filing by the officers and directors of Coca-Cola KO is on record here, so their trades are not known.');
