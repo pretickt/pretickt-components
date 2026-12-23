@@ -1,6 +1,6 @@
 /**
  * Are the people running this company buying or selling its stock?
- * @version 2.3.1
+ * @version 2.3.2
  * @evidence "<ticker> insider trading" long tail (marketing/ per-ticker SEO)
  * @evidence beta: insider net flow badge and Form 4 list
  */
@@ -8,6 +8,7 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { Pt } from '@pretickt/components/context';
 import { MORE_STEP, PtMore, PtSortTh, useSort } from '@pretickt/components/ds';
 import { date, money, num, usd } from '@pretickt/components/format';
+import { INSIDER_LIST } from '@pretickt/components/typologies';
 
 const LABEL: Record<string, string> = { buy: 'Buy', sell: 'Sell', other: 'Other' };
 const COLS = [['date', 'Date'], ['name', 'Insider'], ['type', 'Type'], ['shares', 'Shares'], ['price', 'Price'], ['value', 'Value']] as const;
@@ -45,7 +46,7 @@ const compact = (v: number | null) => usd(v, { compact: true });
           </table>
         </div>
         @if (hasMore()) {<pt-more (more)="shown.set(shown() + MORE_STEP)" />}
-        <p class="pt-note">Source: SEC Form 4 filings. "Other" covers awards, option exercises and gifts.</p>
+        <p class="pt-note">Source: SEC Form 4 filings. "Other" covers awards, option exercises, gifts and shares kept back for taxes. Purchases and sales can include offerings and private deals.</p>
       </section>
     }`,
 })
@@ -70,7 +71,9 @@ export class PtInsiders {
   protected readonly summary = computed(() => {
     const items = this.insider.value()?.items ?? [];
     const sum = (t: 'buy' | 'sell') => items.filter((i) => i.type === t).reduce((a, i) => a + (i.value ?? 0), 0);
-    const count = (t: 'buy' | 'sell') => items.filter((i) => i.type === t).length;
-    return `Open-market buys ${compact(sum('buy'))} · sells ${compact(sum('sell'))} over the last ${this.days()} days (${count('buy')} buys, ${count('sell')} sells).`;
+    const count = (t: 'buy' | 'sell', one: string) => { const n = items.filter((i) => i.type === t).length; return `${n} ${one}${n === 1 ? '' : 's'}`; };
+    // the list stops at its longest: it says from which day, never the whole window (Verizon, Walmart and 13 more on www, 2026-12-23)
+    const span = items.length >= INSIDER_LIST ? `since ${date(items.reduce((a, i) => (i.date < a ? i.date : a), items[0]!.date))}, the latest ${items.length} transactions` : `over the last ${this.days()} days`;
+    return `Reported purchases ${compact(sum('buy'))} · sales ${compact(sum('sell'))} ${span} (${count('buy', 'purchase')}, ${count('sell', 'sale')}).`;
   });
 }

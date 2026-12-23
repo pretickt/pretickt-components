@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.12.4
+ * @version 1.12.5
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -22,7 +22,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtSay } from '@pretickt/components/ds';
 import { amount, andSaid, cash, date, level, mention, money, num, pct, plainName as commonName, say, usd, type Mention, type Said } from '@pretickt/components/format';
-import { fiveYears, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
+import { fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 export { plainName } from '@pretickt/components/format';
 
@@ -364,18 +364,20 @@ export class PtAnswer {
     if (n === undefined) return PENDING;
     const trades = ins.items.filter((i) => i.type === 'buy' || i.type === 'sell');
     if (!ins.items.length && ins.filed === false) return say`No SEC Form 4 filing by the officers and directors of ${n} is on record here, so their trades are not known.`;
-    if (!trades.length) return say`No open-market purchase or sale of ${n} stock by its officers and directors was reported in the last 12 months.`;
+    // a list that stops at its longest starts on its oldest day, not twelve months ago (Verizon, Walmart, Snowflake on www, 2026-12-23)
+    const since = ins.items.length >= INSIDER_LIST ? date(ins.items.reduce((a, i) => (i.date < a ? i.date : a), ins.items[0]!.date)) : null;
+    if (!trades.length) return say`No purchase or sale of ${n} stock by its officers and directors was reported ${since ? `since ${since}` : 'in the last 12 months'}.`;
     const side = (type: 'buy' | 'sell', one: string) => {
       const list = trades.filter((i) => i.type === type);
       const value = list.reduce((s, i) => s + (i.value ?? 0), 0);
-      // «no open-market purchases», never «0 open-market purchases» (335 companies on www, 2026-11-15)
+      // «no purchases», never «0 purchases» (335 companies on www, 2026-11-15); «reported», never «open-market»: codes P and S cover offerings and private deals
       if (!list.length) return `no ${one}s`;
       return `${many(list.length, one)}${value > 0 ? ` worth ${usd(value, { compact: true })}` : ''}`;
     };
     const last = [...trades].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0]!;
     const latest = `The latest: ${last.name}${last.title ? ` (${last.title})` : ''} ${last.type === 'buy' ? 'bought' : 'sold'} ${num(last.shares, 0)} shares` +
       `${finite(last.price) && last.price > 0 ? ` at ${money(last.price)}` : ''} on ${date(last.date)}.`;
-    return say`In the last 12 months ${n} insiders made ${side('buy', 'open-market purchase')} and ${side('sell', 'sale')}, as reported on SEC Form 4. ${latest}`;
+    return say`${since ? `Since ${since}` : 'In the last 12 months'} ${n} insiders reported ${side('buy', 'purchase')} and ${side('sell', 'sale')} on SEC Form 4. ${latest}`;
   }
 
   private listAnswer(): Said | null {

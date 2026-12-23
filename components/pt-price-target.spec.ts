@@ -1,6 +1,6 @@
 import { date, mention, money, pct, plainName, saidText, tip, type Said } from '../src/ds/format';
 import { analystsDemo, demoFor, priceSeriesDemo, type Basket, type SectorBasket } from '../src/typologies';
-import { buildConsensusHistory, buildPtChart, buildTrend, consensusText, LEVEL_GAP, PtPriceTarget, trendLegs, trendText, trendWeeks, weekTips } from './pt-price-target';
+import { asTraded, buildConsensusHistory, buildPtChart, buildTrend, consensusText, LEVEL_GAP, PtPriceTarget, trendLegs, trendText, trendWeeks, weekTips } from './pt-price-target';
 import { basics, render, settle, withData } from './_spec';
 
 const analysts = analystsDemo({ ticker: 'NVDA', window: '1y' });
@@ -253,6 +253,21 @@ describe('the average target week by week (the trend under the chart): its legs,
     expect(said(trendText(nvda, still, many(1, '2026-03-01', true)))).toBe(
       'The average price target for Nvidia NVDA has held at about $301 over the last 12 months: 1 raise.');
   });
+  // the archive lacks J.P. Morgan, Citigroup, TD Cowen and others before Oct 15, 2026: about 10 firms a company a year ago, 15 now (www, 2026-12-23)
+  it('the firms counted at both ends, when they differ; when they changed a lot, or by more than the average did, the change is not told as analysts changing their targets', () => {
+    const grew = [wk('2025-12-16', 8.9, 5), wk('2026-06-15', 7.4, 6), wk('2026-12-22', 6.71, 7)], wu = mention('WU', 'The Western Union Company', null);
+    expect(said(trendText(wu, grew, many(6, '2026-03-01', false)))).toBe(`The average price target for ${plainName('The Western Union Company')} WU fell from $8.90 to $6.71 in 12 months (${pct(6.71 / 8.9 - 1, 0)}): 6 cuts. ` +
+      'It counts 7 firms now and 5 a year earlier: part of the change can be the firms counted, not analysts changing their targets.');
+    const at = (n0: number, n1: number, m1 = 310) => said(trendText(nvda, [wk('2026-08-14', 300, n0), wk('2026-08-28', 332, n0), wk('2026-11-13', m1, n1)], []))!.replace(/^.*to \$\d+\. ?/, '');
+    expect(at(30, 30)).toBe('');
+    expect(at(29, 30)).toBe('It counts 30 firms now and 29 in that week.');               // 3% more firms, an average 7% lower
+    expect(at(30, 25)).toContain('It counts 25 firms now and 30 in that week: part of the change can be');   // one in six
+    expect(at(15, 16, 320)).toContain('16 firms now and 15 in that week: part of the change can be');  // the firms by 6%, the average by 4%
+    // an average that has not moved has no change to explain
+    const still = [wk('2025-12-16', 300, 10), wk('2026-12-22', 301, 15)];
+    expect(said(trendText(nvda, still, []))).toBe('The average price target for Nvidia NVDA has held at about $301 over the last 12 months. It counts 15 firms now and 10 a year earlier.');
+    expect(said(trendText(nvda, [wk('2026-06-15', 200, 3), wk('2026-12-22', 206, 9)], []))).toContain('since the week to Jun 15, 2026 (+3%). It counts 9 firms now and 3 in that week: part of');
+  });
 });
 
 describe('pt-price-target', () => {
@@ -379,6 +394,17 @@ describe('pt-price-target', () => {
     const noPrices = (await view(analysts, null)).html();
     expect(noPrices).not.toContain('pt-chart-svg');                    // the chart over time needs the series; the consensus stays (next test)
   });
+  // the «actual price» was the dividend-adjusted close while the targets are prices as traded: Western Union's targets of a year ago read bullish on a line 12.4% too low (www, 2026-12-23)
+  it('draws the closes as traded: it asks for them, and a target is above or below the price a reader saw that day', async () => {
+    const asked: unknown[] = [];
+    const bar = (t: string, c: number) => ({ t, o: c, h: c, l: c, c, v: 1 });
+    const wu = { ...analysts, asOf: '2026-01-05', price: 10, targets: [tg({ date: '2025-06-02', target: 9.5 })], summary: { low: 9.5, mean: 9.5, median: 9.5, high: 9.5, n: 1 } };
+    const r = await render(PtPriceTarget, p, async (t, q) => { if (t !== 'price-series@1') return withData({ 'analysts@1': wu })(t, q);
+      asked.push(q); const traded = (q as { traded?: boolean }).traded;
+      return [{ ticker: 'NVDA', points: [bar('2025-06-02', traded ? 10 : 8.8), bar('2026-01-05', 10)] }]; });
+    expect(asked).toEqual([{ tickers: ['NVDA'], range: '1y', interval: '1d', rebase: false, traded: true }]);
+    expect(r.el.querySelector('circle.pt-dot')!.getAttribute('class')).toBe('pt-dot pt-neg');
+  });
   it('hovering a dot shows the analysts behind it, leaving hides them (beta hover)', async () => {
     const r = await view();
     const dot = r.el.querySelector('circle.pt-dot')!;
@@ -413,6 +439,14 @@ describe('pt-price-target on a basket: its holdings\' targets, week by week', ()
     expect([...r.el.querySelectorAll('.pt-lvl-n')].map((n) => n.textContent!.trim()).sort()).toEqual(['TARGET', 'TODAY']);
     expect(r.el.querySelector('.pt-cons')).toBeNull();
     expect(r.calls()).toBe(2);
+  });
+  // a fund's weeks come from its dividend-adjusted closes (JEPI's of a year before 8% too low): on the closes as traded each keeps its distance from that week's price
+  it("a fund's weeks are put on its closes as traded: the same upside, in the dollars of the day; a week before the first bar takes the first one's factor", () => {
+    const at = (t: string, c: number) => ({ t, o: c, h: c, l: c, c, v: 1 });
+    const weeks = [{ t: '2025-12-15', price: 89, target: 97.9 }, { t: '2025-12-22', price: 90, target: 99 }, { t: '2026-12-22', price: 110, target: 121 }];
+    const out = asTraded(weeks, [at('2025-12-22', 100), at('2026-06-22', 105), at('2026-12-22', 110)]);
+    expect(out.map((w) => [w.t, Math.round(w.price * 100) / 100, Math.round(w.target! * 100) / 100])).toEqual([['2025-12-15', 98.89, 108.78], ['2025-12-22', 100, 110], ['2026-12-22', 110, 121]]);
+    expect(asTraded(weeks, [])).toEqual(weeks);
   });
   it('a sector: its value line and targets in compact dollars, never a $ with commas', async () => {
     const r = await render(PtPriceTarget, { sector: 'Technology' }, withData({ 'sector@1': tech }));

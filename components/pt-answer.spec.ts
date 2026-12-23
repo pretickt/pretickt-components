@@ -1,4 +1,4 @@
-import { demoFor, statsDemo, type Stats, type Analysts, type Basket, type Events, type Fundamentals, type Insider, type MetricItem, type Screen, type ScreenRow, type SectorBasket } from '../src/typologies';
+import { demoFor, INSIDER_LIST, statsDemo, type Stats, type Analysts, type Basket, type Events, type Fundamentals, type Insider, type MetricItem, type Screen, type ScreenRow, type SectorBasket } from '../src/typologies';
 import { plainName, PtAnswer } from './pt-answer';
 import { PtCalendar } from './pt-calendar';
 import { basics, render, withData } from './_spec';
@@ -126,10 +126,16 @@ describe('pt-answer', () => {
     const ins: Insider = { asOf: ASOF, items: [i('2026-10-10', 'Huang Jen Hsun', 'CEO', 'sell', 75000, 180.1), i('2026-09-01', 'Kress Colette', 'CFO', 'other', 500, 0),
       i('2026-06-02', 'Huang Jen Hsun', 'CEO', 'sell', 100000, 140)] };
     expect(await text({ topic: 'insiders', ticker: 'NVDA' }, { 'insider@1': ins })).toBe(
-      'In the last 12 months Nvidia NVDA insiders made no open-market purchases and 2 sales worth $27.51M, as reported on SEC Form 4. The latest: ' +
+      'In the last 12 months Nvidia NVDA insiders reported no purchases and 2 sales worth $27.51M on SEC Form 4. The latest: ' +
       'Huang Jen Hsun (CEO) sold 75,000 shares at $180.10 on Oct 10, 2026.');
     expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': { asOf: ASOF, items: [] } })).toBe(
-      'No open-market purchase or sale of Coca-Cola KO stock by its officers and directors was reported in the last 12 months.');
+      'No purchase or sale of Coca-Cola KO stock by its officers and directors was reported in the last 12 months.');
+    // a list that stops at its longest: from its first day, never «12 months»
+    const full = (type: 'buy' | 'other'): Insider => ({ asOf: ASOF, items: Array.from({ length: INSIDER_LIST }, (_, k) => i(k < 100 ? '2026-10-10' : '2026-03-02', 'Jane Doe', null, k ? 'other' : type, 100, 10)) });
+    expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': full('buy') })).toBe(
+      'Since Mar 2, 2026 Coca-Cola KO insiders reported 1 purchase worth $1K and no sales on SEC Form 4. The latest: Jane Doe bought 100 shares at $10.00 on Oct 10, 2026.');
+    expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': full('other') })).toBe(
+      'No purchase or sale of Coca-Cola KO stock by its officers and directors was reported since Mar 2, 2026.');
     // no Form 4 on record at all is another fact than a quiet year (ASML, Shopify and five more on www, 2026-11-15)
     expect(await text({ topic: 'insiders', ticker: 'KO' }, { 'insider@1': { asOf: ASOF, items: [], filed: false } })).toBe(
       'No SEC Form 4 filing by the officers and directors of Coca-Cola KO is on record here, so their trades are not known.');

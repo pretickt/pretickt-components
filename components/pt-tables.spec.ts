@@ -1,5 +1,5 @@
 import { cash, pct } from '../src/ds/format';
-import { fundamentalsDemo, insiderDemo, type MetricItem } from '../src/typologies';
+import { fundamentalsDemo, INSIDER_LIST, insiderDemo, type MetricItem } from '../src/typologies';
 import { PtFinancials } from './pt-financials';
 import { PtInsiders } from './pt-insiders';
 import { PtMetric } from './pt-metric';
@@ -29,15 +29,16 @@ describe('pt-metric (formats)', () => {
 
 describe('pt-insiders', () => {
   basics(PtInsiders, { ticker: 'NVDA', days: 365 });
-  it('summarises open-market buys and sells and lists transactions', async () => {
+  it('summarises the reported purchases and sales and lists transactions', async () => {
     const d = { asOf: '2026-10-02', items: [
       { date: '2026-09-20', filingDate: '2026-09-22', name: 'A <x>', title: 'CEO', type: 'sell' as const, shares: 100, price: 10, value: 1000 },
       { date: '2026-08-01', filingDate: null, name: 'B', title: null, type: 'buy' as const, shares: 10, price: 20, value: 200 },
       { date: '2026-07-01', filingDate: null, name: 'C', title: null, type: 'other' as const, shares: 5, price: null, value: null }] };
     const r = await render(PtInsiders, { ticker: 'NVDA', days: 365 }, withData({ 'insider@1': d }));
     const out = r.html();
-    expect(out).toContain('Open-market buys $200');
-    expect(out).toContain('sells $1K');
+    // codes P and S cover offerings and private deals too (Intel's $10M at its own offering's price; www, 2026-12-23): never «open-market»; «1 purchase», not «1 buys»
+    expect(out).toContain('Reported purchases $200 · sales $1K over the last 365 days (1 purchase, 1 sale).');
+    expect(out).toContain('"Other" covers awards, option exercises, gifts and shares kept back for taxes. Purchases and sales can include offerings and private deals.');
     expect(r.el.querySelectorAll('tr.pt-ins-row')).toHaveLength(3);
     expect(r.el.querySelectorAll('tr.pt-ins-sell, tr.pt-ins-buy, tr.pt-ins-other')).toHaveLength(3);
     expect(out).toContain('A &lt;x&gt;');
@@ -45,6 +46,13 @@ describe('pt-insiders', () => {
   });
   it('explains no transactions (default 365 days)', async () => {
     expect((await render(PtInsiders, { ticker: 'NVDA' }, withData({ 'insider@1': { asOf: '2026-10-02', items: [] } }))).html()).toContain('No insider transactions in the last 365 days');
+  });
+  it('a list that stops at its longest says from which day, not a year (Verizon, Walmart, Snowflake on www, 2026-12-23)', async () => {
+    const items = Array.from({ length: INSIDER_LIST }, (_, i) => ({ date: new Date(Date.parse('2026-10-01T00:00:00Z') - Math.floor(i / 2) * 864e5).toISOString().slice(0, 10), filingDate: null, name: 'A', title: null,
+      type: i === 0 ? 'buy' as const : 'other' as const, shares: 1, price: 10, value: 10 }));
+    const lede = async (n: number) => (await render(PtInsiders, { ticker: 'VZ' }, withData({ 'insider@1': { asOf: '2026-10-02', items: items.slice(0, n) } }))).el.querySelector('.pt-lede')!.textContent;
+    expect(await lede(INSIDER_LIST)).toBe('Reported purchases $10 · sales $0 since Jun 24, 2026, the latest 200 transactions (1 purchase, 0 sales).');
+    expect(await lede(INSIDER_LIST - 1)).toContain('over the last 365 days');
   });
   it('sorts by value, high to low', async () => {
     const r = await render(PtInsiders, { ticker: 'NVDA', days: 365 }, withData({ 'insider@1': insiderDemo({ ticker: 'NVDA', days: 365 }) }));

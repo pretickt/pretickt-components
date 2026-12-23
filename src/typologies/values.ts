@@ -49,7 +49,10 @@ export const UNDERVALUED_UPSIDE = 0.15;
  */
 export const SCREEN_MAX = 800;
 
-/** The window of the insider_net metric (open-market buys minus sales), in calendar days: the badge, the nightly and the screen list. */
+/** The most trades insider@1 lists, the newest first: a company with this many in the window has a list that starts later (Verizon's year, 2026-12-23), and its page says from which day. */
+export const INSIDER_LIST = 200;
+
+/** The window of the insider_net metric (reported purchases minus sales, codes P and S), in calendar days: the badge, the nightly and the screen list. */
 export const INSIDER_WINDOW_DAYS = 90;
 
 /** Ongoing moves (`ongoing-moves@1`, the home's chart): the order of each side — market cap, or the size of this week's move. */

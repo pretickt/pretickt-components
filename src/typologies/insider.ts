@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 import { addDays, DEMO_ASOF, intParam, IsoDate, prng, round, Ticker, cmp } from './common';
 
-/** Insider transactions (SEC Form 4 via FMP), newest first. `type` is open-market buy, sell, or anything else. */
+/** Insider transactions (SEC Form 4 via FMP), newest first, at most INSIDER_LIST. `type`: a reported purchase (code P) or sale (S), offerings and private deals included, or anything else. */
 export const InsiderParams = z.object({ ticker: Ticker, days: intParam(30, 730, 365) });
 export const InsiderPayload = z.object({
   asOf: IsoDate,

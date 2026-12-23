@@ -1,6 +1,6 @@
 /**
  * Where do analysts think this stock is going, and how spread out are they? On a fund's or a sector's page: where its holdings' analysts put it, week by week.
- * @version 2.7.2
+ * @version 2.7.3
  * @evidence Romeo, 2026-11-07: «for the price target, both in ETFs and sectors, I would like a chart similar to the one in companies, with dots and the lines to see recents and visually» (2.5: `basket`, `sector`)
  * @evidence Romeo, 2026-11-07, on a basket dot's panel: «do not show weighted target, but the surrounding companies with logos» (2.6: the week, then its largest companies)
  * @evidence DataForSEO: "{ticker} price target" ~103k searches/month, "{ticker} stock forecast" ~151k (launch/data, public-site spec §4)
@@ -56,6 +56,18 @@ export interface PtTargetChart {
   xTicks: { x: number; label: string }[];
   /** the days the plot shows (the viewport applied): the consensus under the chart reads the same time axis */ x: { min: number; max: number };
   segments: PtSegment[]; startDots: { x: number; y: number; r: number }[]; clusters: PtCluster[];
+}
+
+/**
+ * A fund's weeks on its closes as traded (2.7.3): basket@1 prices them on dividend-adjusted closes, so an old week's price and target are both too low by the
+ * dividends paid since; each keeps its distance from that week's price. A week before the first bar takes the first bar's factor.
+ */
+export function asTraded<W extends { t: string; price: number; target: number | null }>(weeks: readonly W[], points: readonly PriceBar[]): W[] {
+  const first = points[0]?.t;
+  const factor = (w: W) => { const k = closeAt(points, w.t) / w.price; return Number.isFinite(k) && k > 0 ? k : 1; };
+  const from = weeks.find((w) => first != null && w.t >= first);
+  if (!from) return [...weeks];
+  return weeks.map((w) => { const k = factor(w.t < first! ? from : w); return { ...w, price: w.price * k, target: w.target == null ? null : w.target * k }; });
 }
 
 const f = (n: number) => Math.round(n * 10) / 10;
@@ -354,10 +366,19 @@ export function buildTrend(weekly: Weekly, targets: Analysts['targets'], x: { mi
   };
 }
 
+/** One firm in six come or gone, or a larger share of them than the average moved: the change can be theirs. */
+const FIRMS_MOVED = 1 / 6;
+const firmsText = (now: number, then: number, when: string, change: number) => {
+  if (now === then) return '';
+  const share = Math.abs(now - then) / Math.max(now, then), moved = Math.abs(change) >= 0.005 && (share >= FIRMS_MOVED || share >= Math.abs(change));
+  return ` It counts ${now} firms now and ${then} ${when}${moved ? ': part of the change can be the firms counted, not analysts changing their targets' : ''}.`;
+};
+
 /**
  * What the analysts did since the average target's last turn, in a sentence for search engines (no forecast: what they did, never what
  * the price will do): the turn, the change since, and the raises and cuts since it — the larger count first; with no turn, the year's
- * change and its raises and cuts. Null with fewer than two weeks with an average.
+ * change and its raises and cuts. Null with fewer than two weeks with an average. Then the firms counted at both ends, when they differ
+ * (2.7.3: the archive lacks some large firms before October 15, 2026, so an average moves as firms come in).
  */
 export function trendText(who: Mention, weekly: Weekly, targets: Analysts['targets']): Said | null {
   const legs = trendLegs(weekly.map((w) => w.mean));
@@ -372,14 +393,14 @@ export function trendText(who: Mention, weekly: Weekly, targets: Analysts['targe
   if (legs.length > 1) {
     const tw = weekly[legs.at(-1)!.i0]!, peak = legs.at(-2)!.dir === 'up', ch = last.mean! / tw.mean! - 1, c = counted(tw.t);
     const since = Math.abs(ch) < 0.005 ? `is at ${axisPrice(last.mean!)} now` : `has ${ch < 0 ? 'fallen' : 'risen'} ${Math.round(Math.abs(ch) * 100)}% since, to ${axisPrice(last.mean!)}`;
-    return say`The average price target for ${who} ${peak ? 'peaked' : 'bottomed'} at ${axisPrice(tw.mean!)} in the week to ${date(tw.t)} and ${since}${c ? `: ${c} since then` : ''}.`;
+    return say`The average price target for ${who} ${peak ? 'peaked' : 'bottomed'} at ${axisPrice(tw.mean!)} in the week to ${date(tw.t)} and ${since}${c ? `: ${c} since then` : ''}.${firmsText(last.n, tw.n, 'in that week', ch)}`;
   }
-  const year = isoDay(last.t) - isoDay(first.t) >= 350, ch = last.mean! / first.mean! - 1, c = counted(year ? null : first.t), tail = c ? `: ${c}` : '';
+  const year = isoDay(last.t) - isoDay(first.t) >= 350, ch = last.mean! / first.mean! - 1, c = counted(year ? null : first.t), tail = `${c ? `: ${c}` : ''}.${firmsText(last.n, first.n, year ? 'a year earlier' : 'in that week', ch)}`;
   // an average that did not move is not «rose» (review, 2026-11-14: «rose from $50.00 to $50.00 (0%)» on a new listing)
-  if (Math.abs(ch) < 0.005) return say`The average price target for ${who} has held at about ${axisPrice(last.mean!)} ${year ? 'over the last 12 months' : `since the week to ${date(first.t)}`}${tail}.`;
+  if (Math.abs(ch) < 0.005) return say`The average price target for ${who} has held at about ${axisPrice(last.mean!)} ${year ? 'over the last 12 months' : `since the week to ${date(first.t)}`}${tail}`;
   const moved = year ? `${ch < 0 ? 'fell' : 'rose'} from ${axisPrice(first.mean!)} to ${axisPrice(last.mean!)} in 12 months`
     : `${ch < 0 ? 'has fallen' : 'has risen'} from ${axisPrice(first.mean!)} to ${axisPrice(last.mean!)} since the week to ${date(first.t)}`;
-  return say`The average price target for ${who} ${moved} (${pct(ch, 0)})${tail}.`;
+  return say`The average price target for ${who} ${moved} (${pct(ch, 0)})${tail}`;
 }
 
 @Component({
@@ -509,7 +530,8 @@ export class PtPriceTarget {
   protected readonly analysts = this.pt.analysts(() => { const t = this.own(); return t ? { ticker: t, window: '1y' as const } : null; });
   private readonly fundCall = this.pt.basket(() => { const t = this.ticker(); return this.mode() === 'fund' && t ? { ticker: t } : null; });
   private readonly sectorCall = this.pt.sector(() => { const s = this.sector(); return s ? { sector: s } : null; });
-  protected readonly series = this.pt.priceSeries(() => { const t = this.ticker(); return this.mode() !== 'sector' && t ? { tickers: [t], range: '1y' as const, interval: '1d' as const, rebase: false } : null; });
+  /** The closes as traded, adjusted for splits only: the targets are prices of their day (2.7.3; dividend-adjusted, Western Union's year-old price read 12.4% too low). */
+  protected readonly series = this.pt.priceSeries(() => { const t = this.ticker(); return this.mode() !== 'sector' && t ? { tickers: [t], range: '1y' as const, interval: '1d' as const, rebase: false, traded: true } : null; });
   private readonly bk = computed(() => (this.mode() === 'fund' ? this.fundCall.value() : this.mode() === 'sector' ? this.sectorCall.value() : undefined));
   /**
    * The analysts in one shape: a company's own, or a basket's weeks as its targets, each from that week's price (Romeo, 2026-11-07: the company pages'
@@ -519,7 +541,8 @@ export class PtPriceTarget {
     if (this.mode() === 'company') return this.own() ? this.analysts.value() : null;
     const b = this.bk();
     if (!b) return b;
-    const weeks = (b.targetHistory ?? []).filter((w) => w.target != null), t = b.target?.price;
+    const all = (b.targetHistory ?? []).filter((w) => w.target != null), t = b.target?.price;
+    const weeks = this.mode() === 'fund' ? asTraded(all, this.series.value()?.[0]?.points ?? []) : all;
     return { asOf: b.asOf, price: 'kind' in b ? b.value : b.close, history: [], consensus: null, accuracy: [],
       summary: t != null && weeks.length ? { low: t, mean: t, median: t, high: t, n: weeks.length } : null,
       targets: weeks.map((w) => ({ date: w.t, firm: 'Week', target: w.target!, priceWhenPosted: w.price })) };
