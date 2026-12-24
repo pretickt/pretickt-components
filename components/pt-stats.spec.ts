@@ -33,12 +33,19 @@ describe('pt-stats', () => {
     expect(words).toContain('under two years of prices');
   });
 
+  it('a company with two listed classes is named with its ticker: GOOG\'s history is not GOOGL\'s', async () => {
+    const r = await render(PtStats, { ticker: 'GOOG' }, withData({ 'stats@1': { ...base(), ticker: 'GOOG', name: 'Alphabet Inc.' } }));
+    const words = r.el.textContent!.replace(/\s+/g, ' ');
+    expect(words).toContain('In the last five years: Alphabet GOOG ');
+    expect(words).not.toMatch(/Alphabet(?! GOOG)/);
+  });
   it('year by year: one bar per year, the last "so far", the totals in a sentence', async () => {
     const s = base(), { el, words } = await view(s);
     expect(el.querySelectorAll('.pt-stats-ybar')).toHaveLength(s.years.length);
     expect(el.querySelectorAll('.pt-stats-ytick')).toHaveLength(s.years.length);
     expect(words).toContain(`${s.years.at(-1)!.year} so far`);
-    expect(words).toMatch(/In the last five years: Nvidia [+−-][\d.]+%, S&P 500 \+73\.0%\./);
+    expect(words).toMatch(/In the last five years: Nvidia [+−-][\d.]+%, S&P 500 \+73\.0%, any dividends included\./);
+    expect(el.querySelector('svg[aria-label$="any dividends included"]')!.getAttribute('aria-label')).toBe('Nvidia and the S&P 500, change by calendar year, any dividends included');
   });
 
   it('falls and rises side by side: both cards with their counts, the threshold in the legend', async () => {
@@ -161,7 +168,7 @@ describe('pt-stats', () => {
     expect(long.words).not.toMatch(/In the last five years|moves, in the last five years|or more in the last five years|5-year high|in the same years|start of the five years/);
     expect(long.words).toContain('Since Aug 20, 2020 Nvidia closed a month higher');
     expect(long.words).toContain('its highest close since Aug 20, 2020,');
-    expect(long.words).toMatch(/Since Aug 20, 2020: Nvidia [-+][\d.]+%, S&P 500 [-+][\d.]+% in the last five years\./);
+    expect(long.words).toMatch(/Since Aug 20, 2020: Nvidia [-+][\d.]+%, S&P 500 [-+][\d.]+% in the last five years, any dividends included\./);
     expect(long.words).toContain('For scale, the S&P 500\'s deepest fall in the last five years:');
     expect(long.el.querySelector('.pt-stats-swing')!.getAttribute('aria-label')).toBe('Nvidia since Aug 20, 2020, with each fall and rise of 30% or more');
     // every S&P 500 figure beside the longer window says it is the S&P 500's own five years: the tiles and the months row (review 119 L1)

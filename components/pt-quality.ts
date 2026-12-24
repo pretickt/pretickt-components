@@ -7,7 +7,7 @@
  * facts strengthened its quality and how many weakened it — and names the company, not the ticker, in the drop test: the text an
  * AI answer can quote with its date.
  * The company is named as a link with its logo (PtSay): its card opens on hover, on its own page too.
- * @version 0.3.1
+ * @version 0.3.2
  * @evidence Romeo 2026-10-24: "la qualità dell'azienda è intatta, a breve, medio e lungo termine?" — six sections, a card per new fact (brainstorming/scheda-qualita.html, proposals A + D)
  * @evidence pulse 19–25 Oct 2026: 89% of the real questions about a stock ask about quality or the decision (impact scorecard 7.5/10)
  * @evidence DataForSEO 2026-10-28 (round 13): "is {company} a good stock to buy" ≈64,000 searches a month on ~100 companies, AI Overview on 90%; the facts' own words ("pe ratio", "revenue growth", "gross margin", "guidance"…) 153,000 on 25 companies (launch/RESEARCH.md §9)

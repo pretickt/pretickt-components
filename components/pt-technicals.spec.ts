@@ -20,6 +20,32 @@ const seven = [0.12, 0.05, -0.04, 0.2, 0.08, -0.1, 0.06].map((r, i) => ep(`2022-
 describe('pt-technicals', () => {
   basics(PtTechnicals, { ticker: 'NVDA', card: 'rsi' });
 
+  it('a company with two listed classes is named with its ticker', async () => {
+    const r = await render(PtTechnicals, { ticker: 'FOX', card: 'rsi' }, withData({ 'technicals@1': { ...demo, ticker: 'FOX', name: 'Fox Corporation' } }));
+    expect(r.el.textContent).toContain('Fox FOX');
+    expect(r.el.textContent).not.toMatch(/\bFox(?! FOX)/);
+  });
+
+  it('no axis price is written over a level\'s: pushed off it, or left out when it is the same price', () => {
+    const c = demo.cards.find((x) => x.key === 'resistance')!, top = Math.max(...(c.chart.range === 'daily' ? demo.daily : demo.weekly).c.slice(c.chart.from));
+    const at = (v: number) => nowChart(demo, { ...c, chart: { ...c.chart, lines: [], marks: [], levels: [{ k: 'level', v }] } } as TechCard)!;
+    const near = at(top * 0.995);
+    expect(Number(near.levels[0]!.y) - Number(near.hiLab!.y)).toBeGreaterThanOrEqual(16.9);
+    expect(near.hiLab!.label).not.toBe(near.levels[0]!.label);
+    expect(at(top).hiLab).toBeNull();
+    // far from a level it stays on its line
+    const far = at(top * 0.8);
+    expect(far.hiLab!.y).toBe(far.yHi);
+  });
+
+  it('the marks\' legend says which are counted below, each in its colour', async () => {
+    const c = demo.cards.find((x) => x.key === 'cross')!, days = demo.weekly.t.slice(-60);
+    const d = { ...demo, cards: demo.cards.map((x) => (x.key !== 'cross' ? x : { ...c, state: 'death', states: c.states.map((s) => ({ ...s, key: 'death' })).slice(0, 1),
+      chart: { ...c.chart, range: 'weekly', from: 0, marks: [{ k: 'golden', t: days[3]!, v: null }, { k: 'death', t: days[20]!, v: null }] } })) } as unknown as Technicals;
+    const keys = async (x: Technicals) => [...(await view(x, 'cross')).el.querySelectorAll('.pt-tech-key-mark')].map((e) => [e.textContent, e.className.split('-').at(-1)]);
+    expect(await keys(d)).toEqual([['The times counted below', 'neg'], ['The other way, not counted', 'pos']]);
+  });
+
   it('every card: a question, its answer with a number and the date, and a chart', async () => {
     for (const k of TECH_CARDS) {
       const { el, words } = await view(demo, k);

@@ -1,13 +1,13 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.5
+ * @version 1.2.6
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
 import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
-import { date, money, pct, plainName, tip } from '@pretickt/components/format';
+import { date, money, pct, plainName, tip, TWO_CLASSES } from '@pretickt/components/format';
 import { fiveYears, type Stats, type StatsSwing } from '@pretickt/components/typologies';
 
 const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, r: 46, t: 22, b: 44 };
@@ -143,7 +143,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
 
         <div class="pt-stats-row">
           <h3>{{ name() }} stock performance by year</h3>
-          <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, price change by calendar year'">
+          <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, change by calendar year, any dividends included'">
             <line class="pt-grid" x1="0" [attr.x2]="YW" [attr.y1]="years().zero" [attr.y2]="years().zero" />
             @for (b of years().bars; track b.year) {
               <rect class="pt-stats-ybar" [class.pt-stats-ybar-part]="b.soFar || !!b.from" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="3" />
@@ -159,7 +159,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
             }
           </div>
           <p class="pt-legend"><span class="pt-key pt-key-rev">{{ name() }}</span>@if (s.spy) {<span class="pt-key pt-stats-key-tick">S&amp;P 500</span>}</p>
-          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}{{ spyApart() ? ' in the last five years' : '' }}}. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
+          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}{{ spyApart() ? ' in the last five years' : '' }}}, any dividends included. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
         </div>
 
         <div class="pt-stats-row">
@@ -230,7 +230,8 @@ export class PtStats {
   private readonly pt = inject(Pt);
   readonly ticker = input.required<string>();
   protected readonly stats = this.pt.stats(() => ({ ticker: this.ticker() }));
-  protected readonly name = computed(() => plainName(this.stats.value()?.name ?? this.ticker()));
+  /** The common name; a company with two listed classes by its ticker too ("Alphabet GOOG"): each class has a history of its own (growth loop, 2026-12-24). */
+  protected readonly name = computed(() => { const n = plainName(this.stats.value()?.name ?? this.ticker()), t = this.ticker(); return TWO_CLASSES.has(t) ? `${n} ${t}` : n; });
   /**
    * The window in words: "in the last five years", or "since Jun 1, 2023" for a shorter history and for 1,260 closes that reach further back than five
    * years (gaps in the stored prices: BitMine BMNR's to Aug 20, 2020; growth loop, 2026-12-20).

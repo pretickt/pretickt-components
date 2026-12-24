@@ -11,7 +11,7 @@
  * `lens` "news": the 40 companies with the most news stories on the session's day (attention@1), each tile as large as its stories
  * and coloured by the day's move; the sentence names the most covered and how that compares with its usual day. "social": the same
  * with the day's posts on Reddit and X.
- * @version 0.7.0
+ * @version 0.7.1
  * @evidence Romeo 2026-10-25: home components "con i loghi delle aziende" for the overview — H3 · The market at a glance, ★ sector map (brainstorming/mappa-componenti.html)
  * @evidence DataForSEO 2026-10-28 (round 13): the "stock market heat map" family ≈33,400 searches a month, keyword difficulty 25–30, AI Overview on 2%, no dominant site (apps, guides, brokers); "largest companies by market cap" 22,200 (launch/RESEARCH.md §9)
  * @evidence Romeo 2026-11-01: "mettiamo alla fine della home la heat map del mercato delle mega caps", and a page of the heat maps

@@ -15,7 +15,7 @@
  * week (Romeo, 2026-11-11, on the earnings-today page: "le aziende di oggi per prime, non la settimana per dimensione").
  * The grid marks the reader's day, the session after the latest close: the data is the last close's and the page is read the day after
  * (Romeo, 2026-11-11: "perché evidenzia il 10 novembre se oggi è 11?"); on a day view, the day.
- * @version 3.4.2
+ * @version 3.4.3
  * @evidence DataForSEO: "earnings calendar" ~153k searches/month, SERP without AI overview (reports/Funzioni pretickt da tenere e aggiungere.md)
  * @evidence DataForSEO: "dividend calendar" in launch/data/08c-serp-dividend-calendar.json
  * @evidence DataForSEO round 14 (2026-10-31, launch/data/14-summary.json): beyond the date, "who is expected to beat earnings this week?" (AI 574), "is it better to buy before or after earnings?" (357), "fed rate decision" 40,500, "important earnings this week" 590
@@ -25,7 +25,7 @@
 import { afterRenderEffect, Component, computed, type ElementRef, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { answer, type CalendarCtx, Pt } from '@pretickt/components/context';
 import { MORE_STEP, PtLogo, PtMention, PtMore, PtSay } from '@pretickt/components/ds';
-import { amount, date, dayMonth, href, level, mention, money, named, num, pct, plainName, say, stockHref, tip, tone, usd, type Said, type Tone }
+import { amount, date, dayMonth, href, level, mention, money, num, pct, plainName, say, stockHref, tickerBeside, tip, tone, usd, type Said, type Tone }
   from '@pretickt/components/format';
 import { CALENDAR_MONTHS, cmp, type EventItem } from '@pretickt/components/typologies';
 
@@ -234,7 +234,7 @@ function earningsRow(e: Earnings, asOf: string, closed: ReadonlySet<string>): Ro
       .filter(Boolean).join(' · ');
     if (facts) facts = upper(facts);
   }
-  return { key: rowKey(e), out, label: null, title: name, ticker: e.ticker, logo: e.logo, showTicker: named(e.name, e.ticker) !== name,
+  return { key: rowKey(e), out, label: null, title: name, ticker: e.ticker, logo: e.logo, showTicker: tickerBeside(e.name, e.ticker) !== null,
     unconfirmed: !out && m.confirmed === false, cue: moved != null ? pct(moved) : usual ?? '', cueTone: moved != null ? tone(moved) : 'est',
     when, hint, bars: miniBars(moves), said, facts, news: m.news ?? [], page: pageOf(e.ticker, name, 'earnings') };
 }
@@ -266,7 +266,7 @@ function dividendRow(e: Dividend, asOf: string): Row {
   const out = e.date <= asOf, who = mention(e.ticker, e.name, e.logo), name = plainName(e.name), pay = e.meta.payDate;
   // the pay date comes after the ex-date: "payable" until it has passed
   const paid = pay ? `${pay <= asOf ? 'paid' : 'payable'} ${dayMonth(pay)}` : null;
-  return { key: rowKey(e), out, label: null, title: name, ticker: e.ticker, logo: e.logo, showTicker: named(e.name, e.ticker) !== name,
+  return { key: rowKey(e), out, label: null, title: name, ticker: e.ticker, logo: e.logo, showTicker: tickerBeside(e.name, e.ticker) !== null,
     unconfirmed: false, cue: amount(e.meta.amount), cueTone: 'est', when: `Ex-dividend ${dayLabel(e.date)}`, hint: paid ? upper(paid) : '', bars: null,
     said: say`${who} ${out ? 'went' : 'goes'} ex-dividend ${dayLabel(e.date)}: ${amount(e.meta.amount)} a share${paid ? `, ${paid}` : ''}.`, facts: '', news: [], page: pageOf(e.ticker, name, 'dividend') };
 }

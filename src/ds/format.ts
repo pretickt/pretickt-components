@@ -199,6 +199,21 @@ export function named(name: string | null | undefined, ticker: string): string {
   return n.toUpperCase() === ticker.toUpperCase() ? n : `${n} ${ticker}`;
 }
 
+/**
+ * The tickers of a company listed under two of its share classes, each with a price, targets and a history of its own (Alphabet, Fox, News Corp): a
+ * sentence about one names its ticker, always. The platform's list is core/src/share-classes.ts, and its test keeps this one the same.
+ */
+export const TWO_CLASSES: ReadonlySet<string> = new Set(['GOOGL', 'GOOG', 'FOXA', 'FOX', 'NWSA', 'NWS']);
+/** True when the name is not enough: it is not the ticker in other letters, or the company has two listed classes ("Fox FOX", not "Fox"). */
+const tells = (plain: string, ticker: string): boolean => plain.toUpperCase() !== ticker.toUpperCase() || TWO_CLASSES.has(ticker.toUpperCase());
+/** `named` as the pages' sentences say it: FOX is "Fox FOX" beside FOXA's "Fox FOXA". `named` itself stays as it is: the alerts' emails print it. */
+export function pageNamed(name: string | null | undefined, ticker: string): string {
+  const n = plainName(name || ticker);
+  return tells(n, ticker) ? `${n} ${ticker}` : n;
+}
+/** The ticker a page's sentence prints beside the common name, or null when the name says it already ("Meta"). */
+export const tickerBeside = (name: string | null | undefined, ticker: string): string | null => (tells(plainName(name || ticker), ticker) ? ticker : null);
+
 /** A company a sentence names, drawn as a link to its page with its logo beside the name (PtMention, PtSay): its card opens on hover. */
 export interface Mention { ticker: string; name: string | null; logo: string | null }
 /** A sentence in parts: its text, and the companies it names. */
@@ -230,7 +245,7 @@ export function say(strings: TemplateStringsArray, ...values: unknown[]): Said {
 }
 
 /** The sentence as text, each company by its common name and ticker ("Nvidia NVDA"): what a search engine reads. */
-export const saidText = (s: Said): string => s.map((p) => (typeof p === 'string' ? p : named(p.name, p.ticker))).join('');
+export const saidText = (s: Said): string => s.map((p) => (typeof p === 'string' ? p : pageNamed(p.name, p.ticker))).join('');
 
 /** "a", "a and b", "a, b and c", over sentences in parts. */
 export function andSaid(xs: Said[]): Said {

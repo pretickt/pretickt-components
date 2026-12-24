@@ -170,7 +170,10 @@ describe('pt-basket', () => {
       expect(text()).toMatch(/By weight, SMH's holdings are strong on \d+% of the questions about the business; weakest on \w+\./);
       expect(text()).toContain('0.35%');
       expect(text()).toMatch(/\$50(\.0+)?B/);
-      expect(text().trim().endsWith('pretickt does not say whether to buy or sell.')).toBe(true);
+      expect(text().trim().endsWith('Returns include any dividends, reinvested. pretickt does not say whether to buy or sell.')).toBe(true);
+    });
+    it('no return on the page, no word about returns', async () => {
+      expect((await section('questions', { ...SMH, fund: { ...SMH.fund!, ret1y: null, ret5y: null } })).text()).not.toContain('Returns include');
     });
     it('each bar says how much of the fund it rests on, and who its rule leaves out', async () => {
       const { el, text } = await section('questions');

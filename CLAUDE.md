@@ -269,7 +269,10 @@ them too, quoting the sites that write the exact number with its date. What a co
   "Nvidia", "Meta Platforms, Inc." → "Meta", "Advanced Micro Devices" → "AMD"; read against www's 517 companies on 2026-10-31: a new
   company with an odd name gets its line there). `named(name, ticker)` is the usual form, "Nvidia NVDA", the ticker without parentheses
   (Romeo, 2026-10-31), the name alone when it is the ticker in other letters ("Meta", "AMD"); a table shows the name beside the ticker
-  only when it differs.
+  only when it differs. A company with two listed classes (`TWO_CLASSES`: Alphabet, Fox, News Corp) is always named with its ticker,
+  "Fox FOX": a sentence uses `pageNamed` or a mention, a table `tickerBeside`. `named` and `plainName` stay as they are: the alerts' emails
+  print them.
+- **A return says whether dividends are in it**: closes from the API are adjusted, so "+8.0% over 1y, any dividends included".
 - **Every company a text names is a link with its logo, and its card opens on the ticker** (Romeo, 2026-10-31: "aggiungi i loghi e
   passando sopra al simbolo compare sempre la card"). A sentence is built with `say` and drawn with `<pt-say [parts]>`: each
   `mention(ticker, name, logo)` becomes `<a ptMention>` (logo, common name, ticker; `section` opens the page at one of its sections).

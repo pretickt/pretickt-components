@@ -1,6 +1,6 @@
 /**
  * What happened to this stock's price, and which earnings, dividends, splits and analyst moves happened along the way?
- * @version 2.4.3
+ * @version 2.4.4
  * @evidence design of the fund pages, 2026-11-05, section 7: a fund's chart marks market events, not analyst actions
  * @evidence design of the sector pages, 2026-11-07, section 6: with `sector`, what its companies are worth over the year (our own sum, not an index), its 5 largest companies' reports
  * @evidence design of the fund pages, 2026-11-05: on a fund's chart a report is one of its holdings', and its tooltip names the company
@@ -187,7 +187,7 @@ export class PtPriceEvents {
     if (!p.length) return '';
     // a series shorter than the range (a company listed since: the API sends the range's last sessions, fewer when it has fewer) names its own period
     const period = !s && p.length < RANGE_SESSIONS[this.shown()] ? `since ${date(p[0]!.t)}` : `over ${this.shown()}`;
-    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} ${period}`, missing = this.events.value() ? '' : ' · Events not available';
+    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} ${period}, any dividends included`, missing = this.events.value() ? '' : ' · Events not available';
     if (s) return `What ${possessive(s)} companies are worth: today's shares at each day's adjusted close, our own sum · ${usd(p.at(-1)!.c, { compact: true })} · ${change} · ${legendOf(SECTOR_KINDS)}${missing}`;
     return `Last close ${money(p.at(-1)!.c)} · ${change} · ${legendOf(this.fund() ? FUND_KINDS : COMPANY_KINDS)}${missing}`;
   });

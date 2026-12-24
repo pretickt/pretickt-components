@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { mention, saidText, say } from './format';
+import { mention, named, saidText, say } from './format';
 import { PtMention, PtSay } from './index';
 import { askAt } from '../context/click';
 
@@ -29,6 +29,15 @@ describe('PtSay and PtMention: a sentence with the companies it names', () => {
     expect(links[2]!.querySelector('img, .pt-logo-initials')).toBeNull();
     expect(p.textContent).toBe(saidText(f.componentInstance.parts));
     expect(p.textContent).toBe('The target for Nvidia NVDA is up; Meta and Xylo Zen XYZ too.');
+  });
+  it('a company with two listed classes keeps its ticker, even when its name is the ticker in other letters (Fox, FOX beside FOXA)', () => {
+    const f = TestBed.createComponent(Host);
+    f.componentInstance.parts = say`${mention('FOX', 'Fox Corporation')} and ${mention('FOXA', 'Fox Corporation')} and ${meta}`;
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toBe('Fox FOX and Fox FOXA and Meta');
+    expect(saidText(f.componentInstance.parts)).toBe('Fox FOX and Fox FOXA and Meta');
+    // the emails' `named` is as it was
+    expect(named('Fox Corporation', 'FOX')).toBe('Fox');
   });
   it('leaves the logos out where the company is already shown with its own beside the sentence', () => {
     const f = TestBed.createComponent(Bare);

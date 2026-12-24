@@ -26,27 +26,27 @@ import { PtWhyToday } from '../../components/pt-why-today';
 
 /** Every component: its version, and props it can render with (the build renders each once before any page, see warmUp). */
 export const REGISTRY: Record<string, { version: string; sample: Record<string, unknown> }> = {
-  'pt-answer': { version: '1.12.5', sample: {} },
-  'pt-basket': { version: '1.3.1', sample: {} },
-  'pt-calendar': { version: '3.4.2', sample: { month: '2026-09' } },
+  'pt-answer': { version: '1.12.6', sample: {} },
+  'pt-basket': { version: '1.3.2', sample: {} },
+  'pt-calendar': { version: '3.4.3', sample: { month: '2026-09' } },
   'pt-company-card': { version: '1.4.2', sample: { ticker: 'NVDA' } },
   'pt-company-header': { version: '1.3.3', sample: {} },
   'pt-daily': { version: '1.2.0', sample: { ticker: 'NVDA' } },
   'pt-feed': { version: '1.1.0', sample: {} },
   'pt-financials': { version: '2.4.2', sample: { ticker: 'NVDA' } },
   'pt-insiders': { version: '2.3.2', sample: { ticker: 'NVDA' } },
-  'pt-logo-map': { version: '0.7.0', sample: {} },
+  'pt-logo-map': { version: '0.7.1', sample: {} },
   'pt-metric': { version: '2.1.2', sample: { ticker: 'NVDA', metrics: ['pe', 'pe_vs_sector', 'pe_vs_own', 'pt_upside', 'consensus', 'market_cap', 'fcf_yield', 'insider_net', 'earnings_in', 'news'] } },
   'pt-movers': { version: '1.2.0', sample: {} },
   'pt-news': { version: '2.4.0', sample: {} },
-  'pt-price-events': { version: '2.4.3', sample: {} },
-  'pt-price-target': { version: '2.7.3', sample: {} },
-  'pt-quality': { version: '0.3.1', sample: { ticker: 'NVDA' } },
+  'pt-price-events': { version: '2.4.4', sample: {} },
+  'pt-price-target': { version: '2.7.4', sample: {} },
+  'pt-quality': { version: '0.3.2', sample: { ticker: 'NVDA' } },
   'pt-screen': { version: '2.7.2', sample: {} },
-  'pt-stats': { version: '1.2.5', sample: { ticker: 'NVDA' } },
-  'pt-technicals': { version: '1.2.1', sample: { ticker: 'NVDA' } },
+  'pt-stats': { version: '1.2.6', sample: { ticker: 'NVDA' } },
+  'pt-technicals': { version: '1.2.2', sample: { ticker: 'NVDA' } },
   'pt-value': { version: '1.2.0', sample: { ticker: 'NVDA' } },
-  'pt-why-today': { version: '2.4.0', sample: { ticker: 'NVDA' } },
+  'pt-why-today': { version: '2.4.1', sample: { ticker: 'NVDA' } },
 };
 
 /**

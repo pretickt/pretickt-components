@@ -1,11 +1,12 @@
 import { Component, computed, input } from '@angular/core';
-import { isMention, plainName, stockHref, type Mention, type Said } from './format';
+import { isMention, plainName, stockHref, tickerBeside, type Mention, type Said } from './format';
 import { PtLogo } from './pt-logo';
 import { answer } from '../context/click';
 
 /**
  * A company named in a sentence: a link to its page with its logo beside its common name and its ticker ("Nvidia NVDA"); the name
- * alone when it is the ticker in other letters ("Meta"). On the site its card opens when the pointer rests on it, on the company's own
+ * alone when it is the ticker in other letters ("Meta"), unless the company has two listed classes ("Fox FOX").
+ * On the site its card opens when the pointer rests on it, on the company's own
  * page too (class `pt-mention`, cards.ts). Only the site's own logo files are drawn, and never initials: the sentence's text stays the
  * words. `<a ptMention ticker="NVDA" name="NVIDIA Corporation" logo="/logos/nvda-1.png"></a>`
  * In a sentence (`said`, PtSay passes it) the click's ask gets the sentence (`mention`): an enclosing origin answers after it, and wins.
@@ -28,8 +29,8 @@ export class PtMention {
   protected readonly href = computed(() => { const s = this.section(); return `${stockHref(this.ticker())}${s ? `#${s}` : ''}`; });
   protected readonly logoSrc = computed(() => { const s = this.logo(); return s && /^\/logos\/[a-z0-9.-]{1,40}$/.test(s) ? s : null; });
   protected readonly label = computed(() => {
-    const t = this.ticker(), n = plainName(this.name() || t);
-    return n.toUpperCase() === t.toUpperCase() ? { name: n, ticker: null } : { name: n, ticker: t };
+    const t = this.ticker();
+    return { name: plainName(this.name() || t), ticker: tickerBeside(this.name(), t) };
   });
 }
 
