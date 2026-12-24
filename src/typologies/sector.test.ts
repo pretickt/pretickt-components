@@ -82,9 +82,9 @@ describe('a basket in words, for a sector', () => {
 });
 
 describe('the fund line', () => {
-  it("names the fund that holds the sector's S&P 500 companies, word for word, the sector in lower case", () => {
-    expect(sectorFundLine('Technology', 'XLK')).toBe("XLK holds the S&P 500's technology companies; this page weighs every technology company on pretickt.");
-    expect(sectorFundLine('Communication Services', 'XLC')).toBe("XLC holds the S&P 500's communication services companies; this page weighs every communication services company on pretickt.");
+  it("says whose sectors the fund follows, word for word, and that pretickt sorts some differently (XLY is not «consumer cyclical»)", () => {
+    expect(sectorFundLine('Technology', 'XLK')).toBe("XLK picks S&P 500 companies by the index's own sectors; this page weighs every technology company on pretickt, which sorts some differently.");
+    expect(sectorFundLine('Communication Services', 'XLC')).toBe("XLC picks S&P 500 companies by the index's own sectors; this page weighs every communication services company on pretickt, which sorts some differently.");
   });
 });
 

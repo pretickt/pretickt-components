@@ -522,7 +522,7 @@ describe('pt-company-header, for a sector', () => {
     const keys = [...r.el.querySelectorAll('[data-key]')].map((x) => x.getAttribute('data-key'));
     expect(keys.every((k) => ['pt_upside', 'consensus', 'pe', 'earnings_in', 'news'].includes(k!))).toBe(true);
     const note = r.el.querySelector('.pt-hdr-note')!;
-    expect(text(note)).toBe("XLK holds the S&P 500's technology companies; this page weighs every technology company on pretickt. Updates with the 15-min delayed prices of its companies; analysts and news are from the last close. Not a forecast or investment advice.");
+    expect(text(note)).toBe("XLK picks S&P 500 companies by the index's own sectors; this page weighs every technology company on pretickt, which sorts some differently. Updates with the 15-min delayed prices of its companies; analysts and news are from the last close. Not a forecast or investment advice.");
     expect(note.querySelector('a')!.getAttribute('href')).toBe('/etfs/xlk/');
     expect(r.calls()).toBe(1);
   });

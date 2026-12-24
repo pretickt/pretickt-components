@@ -23,6 +23,7 @@ const sector = (name: string, data: SectorBasket | null) => (['moves', 'holdings
 export const stories = [
   ...each('Demo', smh),
   ...each('Under 80%', low),
+  story(PtBasket, { name: 'A dividend missing from the closes: no word that dividends are in', inputs: { ticker: 'SMH', section: 'questions', dividendGap: smh.asOf }, data: { 'basket@1': smh } }),
   story(PtBasket, { name: 'A file weeks old, with a note', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': { ...smh, stale: true, note: 'Part of this fund\'s return comes from options, which the target does not see.' } } }),
   story(PtBasket, { name: 'Sixty holdings, long names', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': crowded } }),
   story(PtBasket, { name: 'More holdings than listed: the smallest without a page left out (SCHD: 98, 97 listed)', inputs: { ticker: 'SMH', section: 'holdings' }, data: { 'basket@1': { ...crowded, fund: { ...crowded.fund, holdings: 61 } } } }),

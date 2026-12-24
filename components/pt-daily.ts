@@ -1,13 +1,13 @@
 /**
  * What changed for this company since the session before — and, when the page carries it, what is close to the last close?
- * @version 1.2.0
+ * @version 1.2.1
  * @evidence Romeo, 2026-11-12: «per ogni azienda, mostriamo quel summary ogni giorno diverso con il confronto col giorno prima, fatto ogni notte alla chiusura»
  * @evidence Romeo, 2026-11-13: «le principali devono sempre avere scheda in company page (almeno con niente di rilevante)»
  * @evidence Romeo, 2026-11-14: «Sempre la più vicina e usa badge e grassetto per aiutare la lettura»
  */
 import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
-import { date, money, named, pct, tip } from '@pretickt/components/format';
+import { date, money, pageNamed, pct, tip } from '@pretickt/components/format';
 import type { DailyFact, DailyVisual } from '@pretickt/components/typologies';
 
 /** The half's heading (spec 2026-11-14 what-to-watch, Open #3: the name is Romeo's; one constant until he picks it). */
@@ -180,7 +180,7 @@ const drawn = (v: DailyVisual | undefined, facts: readonly DailyFact[], at: numb
       @let w = d.watch;
       @if (c || facts.length) {
         <section class="pt-daily">
-          <p class="pt-meta">{{ named(d.name, d.ticker) }} · @if (c && c.session !== d.asOf) {Latest: }{{ date(c ? c.session : d.asOf) }}</p>
+          <p class="pt-meta">{{ pageNamed(d.name, d.ticker) }} · @if (c && c.session !== d.asOf) {Latest: }{{ date(c ? c.session : d.asOf) }}</p>
           @if (c) {
             <div class="pt-daily-row">
               <div class="pt-daily-text">
@@ -262,7 +262,7 @@ const drawn = (v: DailyVisual | undefined, facts: readonly DailyFact[], at: numb
         </section>
       } @else {
         <!-- every night's facts hold something new (the day's move): no card and no fact means the night did not read this company, so the line claims nothing about it -->
-        <p class="pt-na">No daily summary for {{ named(d.name, d.ticker) }} on {{ date(d.asOf) }}</p>
+        <p class="pt-na">No daily summary for {{ pageNamed(d.name, d.ticker) }} on {{ date(d.asOf) }}</p>
       }
     }`,
 })
@@ -271,7 +271,7 @@ export class PtDaily {
   readonly ticker = input.required<string>();
   protected readonly daily = this.pt.daily(() => ({ ticker: this.ticker() }));
   protected readonly date = date;
-  protected readonly named = named;
+  protected readonly pageNamed = pageNamed;
   protected readonly segments = segments;
   protected readonly cardPic = computed(() => { const c = this.daily.value()?.card; return c ? drawn(c.visual, c.facts, c.visualAt, this.ticker()) : null; });
   protected readonly watchPic = computed(() => {

@@ -1,7 +1,7 @@
 /**
  * What does the whole fund, or the whole sector, say: why it moved and who moved it, what it holds, what analysts say of its companies, how they read on the business.
  * Every figure says how much of the fund or the sector it rests on, and a fund we cover under 80% shows none of them. Facts only, never a yes or a no.
- * @version 1.3.2
+ * @version 1.3.3
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a company's link answers the click's ask with its weight, move and points
  * @evidence Romeo, 2026-11-05: «voglio creare una pagina con price target preso dalle aziende del paniere e mediato, consensus preso dalle aziende e sommato, is good to buy mediato»
  * @evidence DataForSEO round 17 (US, per month, over 87 ETFs): `{etf} holdings` 123k, market-level "why is it down" 265k, `{etf} price target` 3,550, `is {etf} a good investment` (launch/data/17-summary.json)
@@ -187,7 +187,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
                 @if (f.fund.yield != null) {<div><dt>Dividend yield</dt><dd>{{ level(f.fund.yield) }}</dd></div>}
               </dl>
             }
-            <p class="pt-note">@if (!sec() && fund()?.fund?.ret1y != null) {Returns include any dividends, reinvested. }pretickt does not say whether to buy or sell.</p>
+            <p class="pt-note">@if (dividendsIn()) {Returns include any dividends, reinvested. }pretickt does not say whether to buy or sell.</p>
           </section>
         }
         @case ('faq') {
@@ -208,6 +208,12 @@ export class PtBasket {
   /** A reader's portfolio or watchlist computed on the page (Part B): shown as given, nothing fetched. */
   readonly payload = input<PortfolioBasket | null>(null);
 
+  /**
+   * The ex-day of the latest dividend on record that the adjusted closes of the fund or of the S&P 500 beside it do not carry, as the generator finds it at
+   * each build; null, almost always. Returns whose window starts before it do not say that dividends are in (as pt-price-events and pt-stats).
+   */
+  readonly dividendGap = input<string | null>(null);
+
   private readonly fundCall = this.pt.basket(() => { const t = this.ticker(); return t && !this.sector() && !this.payload() ? { ticker: t } : null; });
   private readonly sectorCall = this.pt.sector(() => { const s = this.sector(); return s && !this.payload() ? { sector: s } : null; });
   /** Neither a fund, a sector nor a payload: nothing to show, not available. */
@@ -215,6 +221,12 @@ export class PtBasket {
   protected readonly sec = computed(() => { const b = this.data(); return b && isSector(b) ? b : null; });
   protected readonly pf = computed(() => { const b = this.data(); return b && isPortfolio(b) ? b : null; });
   protected readonly fund = computed(() => { const b = this.data(); return b && !isSector(b) && !isPortfolio(b) ? b : null; });
+  protected readonly dividendsIn = computed(() => {
+    const f = this.fund();
+    if (f?.fund?.ret1y == null) return false;
+    const start = `${Number(f.asOf.slice(0, 4)) - (f.fund.ret5y == null ? 1 : 5)}${f.asOf.slice(4)}`;
+    return (this.dividendGap() ?? '') <= start;
+  });
   /** A fund's holdings its list leaves out: the nightly lists the companies on the site and the 50 largest of the others, and counts them all. */
   protected readonly unlisted = computed(() => { const f = this.fund(); return f && f.fund.holdings != null ? Math.max(0, f.fund.holdings - f.holdings.length) : 0; });
   protected readonly whole = computed(() => { const p = this.pf(); return p ? (p.kind === 'watchlist' ? 'list' : 'portfolio') : this.sector() ? 'sector' : 'fund'; });

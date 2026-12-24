@@ -21,7 +21,8 @@ import { attachZoom } from './zoom';
       </defs>
       <rect class="pt-taxis" x="0" [attr.y]="plotH()" [attr.width]="plotW()" [attr.height]="h() - plotH()" />
       <line class="pt-taxis-edge" x1="0" [attr.x2]="plotW()" [attr.y1]="plotH()" [attr.y2]="plotH()" />
-      <text class="pt-taxis-hint" x="14" [attr.y]="h() - 6">⇔</text>
+      <!-- both hints in the corner under the price axis, one lit at a time: on the left this one covered the first date -->
+      <text class="pt-taxis-hint" [attr.x]="(plotW() + w()) / 2" [attr.y]="h() - 6" text-anchor="middle">⇔</text>
       <rect class="pt-axis-strip" [attr.x]="plotW()" y="0" [attr.width]="w() - plotW()" [attr.height]="h()" />
       <line class="pt-axis-edge" [attr.x1]="plotW()" [attr.x2]="plotW()" y1="0" [attr.y2]="h()" />
       <text class="pt-axis-hint" [attr.x]="(plotW() + w()) / 2" [attr.y]="h() - 6" text-anchor="middle">⇕</text>

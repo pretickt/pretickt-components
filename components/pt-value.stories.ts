@@ -15,6 +15,7 @@ export const stories = [
   story(PtValue, { name: 'A fragile business without a P/E (demo, INTC)', inputs: { ticker: 'INTC' } }),
   story(PtValue, { name: 'On the company page: the compact form (demo, NVDA)', inputs: { ticker: 'NVDA', compact: true } }),
   story(PtValue, { name: 'Three questions, as a bank answers (demo)', inputs: { ticker: 'NVDA' }, data: { 'value@1': bank } }),
+  story(PtValue, { name: 'Fox FOX: two listed classes, the page\'s own sentences with the ticker (demo)', inputs: { ticker: 'FOX' }, data: { 'value@1': { ...bank, ticker: 'FOX', name: 'Fox Corporation' } } }),
   story(PtValue, { name: 'Not available', inputs: { ticker: 'NVDA' }, data: null }),
   story(PtValue, { name: 'www: NVDA', inputs: { ticker: 'NVDA' }, live: true }),
   story(PtValue, { name: 'www: JPM', inputs: { ticker: 'JPM' }, live: true }),

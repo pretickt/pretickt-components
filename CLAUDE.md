@@ -270,11 +270,12 @@ them too, quoting the sites that write the exact number with its date. What a co
   company with an odd name gets its line there). `named(name, ticker)` is the usual form, "Nvidia NVDA", the ticker without parentheses
   (Romeo, 2026-10-31), the name alone when it is the ticker in other letters ("Meta", "AMD"); a table shows the name beside the ticker
   only when it differs. A company with two listed classes (`TWO_CLASSES`: Alphabet, Fox, News Corp) is named with its ticker,
-  "Fox FOX", in mentions, the technicals, the history and the calendar: a sentence uses `pageNamed` or a mention, a table `tickerBeside`.
-  Not yet everywhere (2026-12-24): the value page, the daily card, the box after a click and the platform's static text still say "Fox" or
-  "Alphabet" alone; new text names the ticker. `named` and `plainName` stay as they are: the alerts' emails print them.
+  "Fox FOX", on every page: a sentence uses `pageNamed` or a mention, a question, a possessive or a heading `classNamed` ("Alphabet
+  GOOGL", and "Nvidia" for a company with one class), a table `tickerBeside`. The value cards' sentences come written by the platform
+  with the common name alone, under a heading that starts with the ticker. `named` and `plainName` stay as they are: the alerts' emails
+  print them.
 - **A return says whether dividends are in it**: closes from the API are adjusted, so "+8.0% over 1y, any dividends included" — unless a
-  dividend is missing from them inside the window (`dividendGap`, which the generator passes): then the words are left out.
+  dividend is missing from them inside the window (`dividendGap`, which the generator passes to pt-price-events, pt-stats and pt-basket's facts): then the words are left out.
 - **Every company a text names is a link with its logo, and its card opens on the ticker** (Romeo, 2026-10-31: "aggiungi i loghi e
   passando sopra al simbolo compare sempre la card"). A sentence is built with `say` and drawn with `<pt-say [parts]>`: each
   `mention(ticker, name, logo)` becomes `<a ptMention>` (logo, common name, ticker; `section` opens the page at one of its sections).

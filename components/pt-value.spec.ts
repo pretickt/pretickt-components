@@ -281,3 +281,15 @@ describe('pt-value: the click\'s ask (2026-11-16)', () => {
     expect(askOf(link)).toEqual({ kind: 'holder', d: { of: { ticker: 'NVDA', name: 'Nvidia' }, question: card.title, label: '7.8% +0.1', href: `#${link.closest('.dv-card')!.id}` } });
   });
 });
+
+describe('pt-value: a company with two listed classes', () => {
+  it('the page\'s own question and answer name the ticker ("Fox FOX"), the compact form too; another company its common name alone', async () => {
+    const text = async (ticker: string, name: string, compact = false) => (await render(PtValue, { ticker, compact }, withData({ 'value@1': { ...NKE, ticker, name } }))).el.textContent!.replace(/\s+/g, ' ');
+    for (const compact of [false, true]) {
+      const fox = await text('FOX', 'Fox Corporation', compact);
+      expect(fox).toMatch(/Is Fox FOX a good stock to buy\?\s*Fox FOX is strong on/);
+      expect(fox).not.toMatch(/\bFox(?! FOX)/);
+      expect(await text('NKE', 'NIKE, Inc.', compact)).toMatch(/Is Nike a good stock to buy\?\s*Nike is strong on/);
+    }
+  });
+});

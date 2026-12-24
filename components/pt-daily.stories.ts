@@ -81,5 +81,6 @@ export const stories = [
   story(PtDaily, { name: '1.1 · the longest card with the longest half: four facts each, two bold phrases', inputs: { ticker: 'NVDA' }, data: { 'daily@1': { ...card({ message: LONG_MESSAGE, body: LONG_BODY,
     facts: [{ ...CUT, chip: { label: 'Downgrade' } }, { ...base.card!.facts[0]!, chip: { label: 'Mean target', value: '$212.40' } }, { ...WEEK, chip: { label: '5 sessions', value: '-6.0%' } }, { ...MOVE, chip: { label: 'Sep 30', value: '-4.3%' } }],
     visual: { v: 'split', ret: -0.043, market: -0.004, sector: -0.008, specific: -0.031 }, visualAt: 3 }, ex), watch: LONG_HALF } } }),
+  story(PtDaily, { name: 'Fox FOX: two listed classes, always with the ticker', inputs: { ticker: 'FOX' }, data: { 'daily@1': { ...ex, ticker: 'FOX', name: 'Fox Corporation', card: null, facts: [] } } }),
   story(PtDaily, { name: '1.1 · a card stored before chips and pictures, with a half', inputs: { ticker: 'NVDA' }, data: { 'daily@1': { ...card({ facts: [MOVE] }, ex), watch: { kind: 'fact', fact: SUP } } } }),
 ];

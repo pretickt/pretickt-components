@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import type { FollowingCtx, HolderCtx, MentionCtx } from '@pretickt/components/context';
-import { isMention, named, type Mention } from '../../ds/format';
+import { isMention, pageNamed, type Mention } from '../../ds/format';
 import { PtMention } from '../../ds/pt-mention';
 import { possessive } from '../../typologies/basket-words';
 import { backTo } from './lists';
@@ -24,12 +24,12 @@ export class PtCtxHolder {
 @Component({
   selector: 'pt-ctx-mention',
   imports: [PtMention],
-  template: `<p class="pt-ctx-lead">@for (p of d().said; track $index) {@if (asMention(p); as m) {@if (m.ticker === to()) {<b>{{ named(m.name, m.ticker) }}</b>} @else {<a ptMention [ticker]="m.ticker" [name]="m.name"></a>}} @else {{{ p }}}}</p>`,
+  template: `<p class="pt-ctx-lead">@for (p of d().said; track $index) {@if (asMention(p); as m) {@if (m.ticker === to()) {<b>{{ pageNamed(m.name, m.ticker) }}</b>} @else {<a ptMention [ticker]="m.ticker" [name]="m.name"></a>}} @else {{{ p }}}}</p>`,
 })
 export class PtCtxMention {
   readonly d = input.required<MentionCtx>();
   readonly to = input.required<string>();
-  protected readonly named = named;
+  protected readonly pageNamed = pageNamed;
   protected readonly asMention = (p: string | Mention): Mention | null => (isMention(p) ? p : null);
 }
 

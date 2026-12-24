@@ -211,6 +211,11 @@ export function pageNamed(name: string | null | undefined, ticker: string): stri
   const n = plainName(name || ticker);
   return tells(n, ticker) ? `${n} ${ticker}` : n;
 }
+/** The common name as a question or a possessive says it: "Apple", and with its ticker only for one of two listed classes ("Alphabet GOOGL"). */
+export const classNamed = (name: string | null | undefined, ticker: string): string => {
+  const n = plainName(name || ticker);
+  return TWO_CLASSES.has(ticker.toUpperCase()) ? `${n} ${ticker}` : n;
+};
 /** The ticker a page's sentence prints beside the common name, or null when the name says it already ("Meta"). */
 export const tickerBeside = (name: string | null | undefined, ticker: string): string | null => (tells(plainName(name || ticker), ticker) ? ticker : null);
 

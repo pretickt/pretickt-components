@@ -24,7 +24,7 @@
  * placement's own Share under the columns (which keeps its word) — below everything the cards line up by, so nothing moves; the
  * image is the card alone, framed with the page's question, and the link its own address on the value page
  * (`#value-demand-sales-growth`), where the card is outlined.
- * @version 1.2.0
+ * @version 1.2.1
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a listed company in a card answers the click's ask with the card and its value
  * @evidence Romeo 2026-10-27: "questa azienda è di valore? con 6 sezioni verticali e, dentro ogni sezione, delle card schematiche e visuali"
  * @evidence Romeo 2026-10-31: "per ptvalue, singola pagina ma presente anche nella Company page"
@@ -38,7 +38,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { answer, Pt } from '@pretickt/components/context';
 import { PtIcon, PtLogo } from '@pretickt/components/ds';
-import { date, faqId, num, pct, plainName, stockHref, tip } from '@pretickt/components/format';
+import { classNamed, date, faqId, num, pct, stockHref, tip } from '@pretickt/components/format';
 import type { CheckKey, Value, ValueCard, ValueCompany, ValueKey, ValueQuarter, ValueSection, ValueTone } from '@pretickt/components/typologies';
 
 type CheckGroup = 'profit' | 'debt' | 'efficiency';
@@ -287,8 +287,8 @@ export class PtValue {
   readonly compact = input(false);
   private readonly pt = inject(Pt);
   protected readonly res = this.pt.value(() => ({ ticker: this.ticker() }));
-  /** The payload with the company's common name ("Nvidia", whatever the provider calls it): every sentence names it so. */
-  protected readonly value = computed(() => { const v = this.res.value(); return v ? { ...v, name: plainName(v.name) } : v; });
+  /** The payload with the company's common name ("Nvidia", whatever the provider calls it), with the ticker for one of two listed classes ("Fox FOX"): every sentence of the page's own names it so; the cards' come written, under a title that starts with the ticker. */
+  protected readonly value = computed(() => { const v = this.res.value(); return v ? { ...v, name: classNamed(v.name, v.ticker) } : v; });
   protected readonly answer = computed(() => { const v = this.value(); return v ? valueAnswer(v) : { lead: '', text: '' }; });
   protected readonly valueHref = computed(() => `${stockHref(this.ticker())}value/`);
   /** A verdict's question: the value page at its column — from the company page a visit, on the value page itself a jump (its own address, whatever <base> a page carries). */
@@ -307,7 +307,7 @@ export class PtValue {
     const t = /^\/stocks\/([^/#]+)\//.exec(link.getAttribute?.('href') ?? '')?.[1]?.toUpperCase();
     for (const s of v?.sections ?? []) for (const c of s.cards) {
       const r = c.viz.kind === 'companies' && this.cardId(s.key, c) === id ? c.viz.rows.find((x) => x.ticker === t) : undefined;
-      if (r && v) { answer(e, { kind: 'holder', d: { of: { ticker: v.ticker, name: plainName(v.name) }, question: c.title, label: r.label, href: `#${id}` } }); return; }
+      if (r && v) { answer(e, { kind: 'holder', d: { of: { ticker: v.ticker, name: v.name }, question: c.title, label: r.label, href: `#${id}` } }); return; }
     }
   }
   protected companies(c: ValueCard) { return c.viz.kind === 'companies' ? companyRows(c.viz.rows, c.viz.bars) : []; }

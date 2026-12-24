@@ -34,6 +34,7 @@ export const stories = [
   story(PtStats, { name: 'Without the S&P 500', inputs: { ticker: 'NVDA' }, data: { 'stats@1': { ...demo, spy: null } } }),
   story(PtStats, { name: 'Alphabet GOOG: two listed classes, always with the ticker', inputs: { ticker: 'GOOG' }, data: { 'stats@1': { ...demo, ticker: 'GOOG', name: 'Alphabet Inc.' } } }),
   story(PtStats, { name: 'A dividend missing from the closes: no word that dividends are in', inputs: { ticker: 'NVDA', dividendGap: '2026-03-06' } }),
+  story(PtStats, { name: 'A path from the last days of December: the first January whole at the left edge', inputs: { ticker: 'NVDA' }, data: { 'stats@1': { ...demo, path: demo.path.filter((p) => p.t >= '2021-12-24') } } }),
   story(PtStats, { name: 'www: TSLA', inputs: { ticker: 'TSLA' }, live: true }),
   story(PtStats, { name: 'www: KO', inputs: { ticker: 'KO' }, live: true }),
   story(PtStats, { name: 'www: NVDA', inputs: { ticker: 'NVDA' }, live: true }),

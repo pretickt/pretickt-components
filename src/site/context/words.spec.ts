@@ -26,6 +26,10 @@ describe('pt-click-box: value cards, sentences, followed companies', () => {
     expect(b.el.querySelector('.pt-ctx-lead b')!.textContent).toBe('AMD');
     expect(b.el.querySelector('.pt-ctx-lead a.pt-mention')!.getAttribute('href')).toBe('/stocks/nvda/');
   });
+  it('a company with two listed classes: this one by its ticker, the box is on one class\'s page', () => {
+    const b = box({ ...CTX_MENTION, to: 'FOX', d: { ...CTX_MENTION.d, said: ['Largest: ', { ticker: 'FOX', name: 'Fox Corporation', logo: null }, '.'] } } as ClickNote);
+    expect(b.el.querySelector('.pt-ctx-lead b')!.textContent).toBe('Fox FOX');
+  });
   it('following: you follow it, its alerts of the last 5 sessions, your alerts', () => {
     const b = box(CTX_FOLLOWING);
     expect(b.kicker).toBe('From the companies you follow');

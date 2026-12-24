@@ -16,3 +16,10 @@ describe('the fixed header in the page\'s layers', () => {
     expect(rule('.pt-section')).toMatch(/\bscroll-mt-\d+\b/);
   });
 });
+
+describe('a month\'s chips between a phone and a desktop', () => {
+  it('640 to 860 px: the hint under the symbol, in the month\'s seven columns only (32 of 36 symbols were printed over their figure at 640)', () => {
+    const at = /@media \(40rem <= width < 54rem\) \{([^]*?)\n  \}/.exec(css)?.[1] ?? '';
+    expect(at).toMatch(/\.pt-cal-grid:not\(\.pt-cal-week\) \.pt-cal-ev \{ @apply grid /);
+  });
+});

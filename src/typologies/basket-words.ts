@@ -50,10 +50,11 @@ export function basketLead(label: string, questions: readonly { key: string; pos
 }
 
 /**
- * Why a sector's figures differ from its fund's, word for word (design 2026-11-07): "XLK holds the S&P 500's technology companies; this page weighs every
- * technology company on pretickt." The header's note and the sector's FAQ say it the same way.
+ * Why a sector's figures differ from its fund's, word for word (design 2026-11-07): "XLK picks S&P 500 companies by the index's own sectors; this page
+ * weighs every technology company on pretickt, which sorts some differently." The fund follows the index's official sectors, pretickt its provider's
+ * (27 of the 500 fall elsewhere, 2026-12-24: XLY's "consumer discretionary" is not "consumer cyclical"). The header's note and the sector's FAQ say it the same way.
  */
 export function sectorFundLine(sector: string, tracker: string): string {
   const s = sector.toLowerCase();
-  return `${tracker} holds the S&P 500's ${s} companies; this page weighs every ${s} company on pretickt.`;
+  return `${tracker} picks S&P 500 companies by the index's own sectors; this page weighs every ${s} company on pretickt, which sorts some differently.`;
 }

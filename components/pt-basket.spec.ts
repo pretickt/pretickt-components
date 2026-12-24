@@ -172,6 +172,16 @@ describe('pt-basket', () => {
       expect(text()).toMatch(/\$50(\.0+)?B/);
       expect(text().trim().endsWith('Returns include any dividends, reinvested. pretickt does not say whether to buy or sell.')).toBe(true);
     });
+    it('a dividend missing from the closes inside the returns\' window (the fund\'s or the S&P 500\'s): no word that dividends are in; an older one changes nothing', async () => {
+      const at = async (dividendGap: string | null, b = SMH) => (await render(PtBasket, { ticker: 'SMH', section: 'questions', dividendGap }, withData({ 'basket@1': b }))).el.textContent!;
+      const y = (n: number) => `${Number(SMH.asOf.slice(0, 4)) - n}${SMH.asOf.slice(4)}`;
+      for (const g of [SMH.asOf, y(1), y(4)]) expect(await at(g), g).not.toContain('Returns include');
+      for (const g of [null, y(5), y(6)]) expect(await at(g), String(g)).toContain('Returns include any dividends, reinvested.');
+      // without a five-year return the window is a year
+      const young = { ...SMH, fund: { ...SMH.fund!, ret5y: null } };
+      expect(await at(y(2), young)).toContain('Returns include');
+      expect(await at(SMH.asOf, young)).not.toContain('Returns include');
+    });
     it('no return on the page, no word about returns', async () => {
       expect((await section('questions', { ...SMH, fund: { ...SMH.fund!, ret1y: null, ret5y: null } })).text()).not.toContain('Returns include');
     });

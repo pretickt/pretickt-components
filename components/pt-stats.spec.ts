@@ -47,6 +47,13 @@ describe('pt-stats', () => {
     expect(words).toContain('In the last five years: Alphabet GOOG ');
     expect(words).not.toMatch(/Alphabet(?! GOOG)/);
   });
+  it('a path that starts in the last days of December: its first January is whole inside the chart, at a phone\'s size too', () => {
+    const path = ['2021-12-27', '2022-06-30', '2023-06-30', '2024-06-28', '2025-06-30', '2026-12-23'].map((t, i) => ({ t, c: 100 + i }));
+    const s = base(), years = swingChart({ ...s, path, swings: [] })!.years;
+    expect(years.map((y) => y.label)).toEqual(['2022', '2023', '2024', '2025', '2026']);
+    expect(Number(years[0]!.x) - 2 * 0.6 * LAB_FS.phone).toBeGreaterThanOrEqual(0);
+    expect(Number(years[1]!.x)).toBeCloseTo(4 + ((Date.parse('2023-01-01') - Date.parse(path[0]!.t)) / (Date.parse(path.at(-1)!.t) - Date.parse(path[0]!.t))) * 550, 0);
+  });
   it('year by year: one bar per year, the last "so far", the totals in a sentence', async () => {
     const s = base(), { el, words } = await view(s);
     expect(el.querySelectorAll('.pt-stats-ybar')).toHaveLength(s.years.length);

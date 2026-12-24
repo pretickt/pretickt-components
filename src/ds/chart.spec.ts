@@ -46,6 +46,8 @@ describe('PtChart: the zoomable chart frame of the design system', () => {
     expect(svg().getAttribute('aria-label')).toBe('Probe chart');
     expect(el.querySelector('clipPath#probeclip')).not.toBeNull();
     expect(el.querySelectorAll('.pt-taxis, .pt-axis-strip')).toHaveLength(2);
+    // the arrows of both axes in the corner under the price axis, past the last date: at the left they covered the first one
+    for (const c of ['.pt-taxis-hint', '.pt-axis-hint']) expect([el.querySelector(c)!.getAttribute('x'), el.querySelector(c)!.getAttribute('text-anchor')], c).toEqual(['777', 'middle']);
     expect(el.querySelector('path.line')!.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(el.querySelector('g[clip-path="url(#probeclip)"] path.line')).not.toBeNull();
     expect([...el.querySelectorAll('g[ptYAxis] text')].map((t) => t.textContent)).toEqual(['$12.34', '$1,234']);

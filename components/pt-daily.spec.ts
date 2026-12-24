@@ -63,6 +63,11 @@ describe('pt-daily', () => {
     expect(r.el.querySelector('.pt-daily-facts')).toBeNull();
     expect(r.el.querySelector('.pt-daily-message')).not.toBeNull();
   });
+  it('a company with two listed classes is named with its ticker, one whose name is its ticker once', async () => {
+    const of = async (ticker: string, name: string) => (await show({ ticker, name })).el.querySelector('.pt-meta')!.textContent;
+    expect(await of('FOX', 'Fox Corporation')).toContain('Fox FOX ·');
+    expect(await of('META', 'Meta Platforms, Inc.')).toMatch(/^Meta ·/);
+  });
   it('asks daily@1 for its ticker', async () => {
     const asked: unknown[] = [];
     await render(PtDaily, { ticker: 'MSFT' }, async (t, p) => { asked.push([t, p]); return withData({})(t, p); });
