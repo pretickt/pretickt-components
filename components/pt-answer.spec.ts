@@ -109,6 +109,9 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'financials', ticker: 'NVDA' }, { 'fundamentals@1': f })).toBe(
       'Nvidia NVDA reported revenue of $46.8B for the quarter ended Jul 26, 2026 (Q2 FY27), up 56.0% from a year earlier. It posted diluted GAAP EPS of $1.05, ' +
       'free cash flow of $13.45B and a net margin of 56.5%.');
+    // a business sold between the two quarters (`seam`: the first one without it): the quarter's own figures, no change
+    for (const seam of ['2026-07-26', '2025-10-26']) expect(await text({ topic: 'financials', ticker: 'NVDA', seam }, { 'fundamentals@1': f }), seam).toMatch(/^Nvidia NVDA reported revenue of \$46\.8B for the quarter ended Jul 26, 2026 \(Q2 FY27\)\. It posted/);
+    for (const seam of ['2025-07-27', '2026-10-25', null]) expect(await text({ topic: 'financials', ticker: 'NVDA', seam }, { 'fundamentals@1': f }), String(seam)).toContain('up 56.0% from a year earlier');
   });
   it('financials of a company reporting half-years in euros: its currency, the half-year, growth over two reports', async () => {
     const h = (period: string, fiscal: string, revenue: number) => ({ period, fiscal, revenue, eps: 2.17, fcf: 1.1e9, grossMargin: 0.36, operatingMargin: 0.14,

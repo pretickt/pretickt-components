@@ -13,6 +13,7 @@ export const stories = [
   story(PtAnswer, { name: 'Price target (demo)', inputs: { topic: 'price-target', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'Peers (demo)', inputs: { topic: 'peers', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'Financials (demo)', inputs: { topic: 'financials', ticker: 'NVDA' } }),
+  story(PtAnswer, { name: 'Financials: a business sold since the quarter a year earlier, no change told', inputs: { topic: 'financials', ticker: 'NVDA', seam: '2026-04-26' } }),
   story(PtAnswer, { name: 'Insiders (demo)', inputs: { topic: 'insiders', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'Technicals: the averages and the 52-week range (demo)', inputs: { topic: 'technicals', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'A market list (demo)', inputs: { topic: 'list', list: 'biggest_gainers' } }),

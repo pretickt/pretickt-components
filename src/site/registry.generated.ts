@@ -26,14 +26,14 @@ import { PtWhyToday } from '../../components/pt-why-today';
 
 /** Every component's version. */
 export const REGISTRY: Record<string, { version: string }> = {
-  'pt-answer': { version: '1.12.6' },
+  'pt-answer': { version: '1.12.7' },
   'pt-basket': { version: '1.3.3' },
   'pt-calendar': { version: '3.4.4' },
   'pt-company-card': { version: '1.4.2' },
   'pt-company-header': { version: '1.3.4' },
   'pt-daily': { version: '1.2.1' },
   'pt-feed': { version: '1.1.0' },
-  'pt-financials': { version: '2.4.2' },
+  'pt-financials': { version: '2.4.3' },
   'pt-insiders': { version: '2.3.2' },
   'pt-logo-map': { version: '0.7.1' },
   'pt-metric': { version: '2.1.2' },
@@ -60,14 +60,14 @@ export const REGISTRY: Record<string, { version: string }> = {
   host: { class: 'pt-island', '[attr.data-island]': 'id()', '[class.pt-island-error]': 'pt.failed()' },
   template: `
     @switch (c()) {
-      @case ('pt-answer') { @defer (hydrate on viewport) {<pt-answer [topic]="$any(p()).topic ?? 'forecast'" [ticker]="$any(p()).ticker" [list]="$any(p()).list ?? 'biggest_losers'" [sector]="$any(p()).sector" [month]="$any(p()).month" [start]="$any(p()).start" />} }
+      @case ('pt-answer') { @defer (hydrate on viewport) {<pt-answer [topic]="$any(p()).topic ?? 'forecast'" [ticker]="$any(p()).ticker" [list]="$any(p()).list ?? 'biggest_losers'" [sector]="$any(p()).sector" [month]="$any(p()).month" [start]="$any(p()).start" [seam]="$any(p()).seam ?? null" />} }
       @case ('pt-basket') { @defer (hydrate on viewport) {<pt-basket [ticker]="$any(p()).ticker ?? null" [sector]="$any(p()).sector ?? null" [section]="$any(p()).section ?? 'moves'" [payload]="$any(p()).payload ?? null" [dividendGap]="$any(p()).dividendGap ?? null" />} }
       @case ('pt-calendar') { @defer (hydrate on viewport) {<pt-calendar [month]="$any(p()).month" [kind]="$any(p()).kind ?? 'earnings'" [view]="$any(p()).view ?? 'month'" [start]="$any(p()).start" />} }
       @case ('pt-company-card') { @defer (hydrate on viewport) {<pt-company-card [ticker]="$any(p()).ticker" [size]="$any(p()).size ?? 'wide'" [extra]="$any(p()).extra ?? null" />} }
       @case ('pt-company-header') { @defer (hydrate on viewport) {<pt-company-header [ticker]="$any(p()).ticker ?? null" [sector]="$any(p()).sector ?? null" [size]="$any(p()).size ?? 'full'" />} }
       @case ('pt-daily') { @defer (hydrate on viewport) {<pt-daily [ticker]="$any(p()).ticker" />} }
       @case ('pt-feed') { @defer (hydrate on viewport) {<pt-feed [ticker]="$any(p()).ticker" [sector]="$any(p()).sector" />} }
-      @case ('pt-financials') { @defer (hydrate on viewport) {<pt-financials [ticker]="$any(p()).ticker" [periods]="$any(p()).periods ?? 8" />} }
+      @case ('pt-financials') { @defer (hydrate on viewport) {<pt-financials [ticker]="$any(p()).ticker" [periods]="$any(p()).periods ?? 8" [seam]="$any(p()).seam ?? null" />} }
       @case ('pt-insiders') { @defer (hydrate on viewport) {<pt-insiders [ticker]="$any(p()).ticker" [days]="$any(p()).days ?? 365" />} }
       @case ('pt-logo-map') { @defer (hydrate on viewport) {<pt-logo-map [sector]="$any(p()).sector" [lens]="$any(p()).lens ?? 'market'" [form]="$any(p()).form ?? 'full'" />} }
       @case ('pt-metric') { @defer (hydrate on viewport) {<pt-metric [ticker]="$any(p()).ticker" [metrics]="$any(p()).metrics" />} }

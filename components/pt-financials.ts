@@ -1,6 +1,6 @@
 /**
  * Is this company growing, and is the growth turning into cash?
- * @version 2.4.2
+ * @version 2.4.3
  * @evidence "<ticker> revenue / earnings / free cash flow" long tail (marketing/ per-ticker SEO)
  * @evidence beta: growth charts and tables on the company page
  */
@@ -55,6 +55,11 @@ export class PtFinancials {
   private readonly pt = inject(Pt);
   readonly ticker = input.required<string>();
   readonly periods = input(8);
+  /**
+   * The end of the first quarter stored without a business the company sold or spun off, when it is recent (the generator passes it: BD's, March 2026);
+   * null, almost always. A quarter with the business is not compared with one without it.
+   */
+  readonly seam = input<string | null>(null);
   protected readonly fin = this.pt.fundamentals(() => ({ ticker: this.ticker(), periods: this.periods() }));
   protected readonly ps = computed(() => this.fin.value()?.periods ?? []);
   /** The currency the company reports in (absent = dollars) and its reports a year (4, or 2 for half-years). */
@@ -81,9 +86,9 @@ export class PtFinancials {
   protected readonly lede = computed(() => {
     const list = this.ps(), last = list.at(-1);
     if (!last) return '';
-    const per = this.per(), yearAgo = list.length > per ? list.at(-1 - per)! : null;
+    const per = this.per(), yearAgo = list.length > per ? list.at(-1 - per)! : null, seam = this.seam();
     const facts: string[] = [];
-    if (yearAgo?.revenue && last.revenue != null && yearAgo.revenue > 0) facts.push(`Revenue ${pct(last.revenue / yearAgo.revenue - 1)} year over year`);
+    if (yearAgo?.revenue && last.revenue != null && yearAgo.revenue > 0 && !(seam && yearAgo.period < seam && last.period >= seam)) facts.push(`Revenue ${pct(last.revenue / yearAgo.revenue - 1)} year over year`);
     if (last.revenue && last.fcf != null) facts.push(`free cash flow ${level(last.fcf / last.revenue)} of revenue`);
     if (last.operatingMargin != null) facts.push(`operating margin ${level(last.operatingMargin)}`);
     return facts.length ? `${last.fiscal}: ${facts.join(', ')}.` : '';

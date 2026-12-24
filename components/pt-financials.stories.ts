@@ -10,6 +10,7 @@ export const stories = [
   story(PtFinancials, { name: 'www: JPM (a bank)', inputs: { ticker: 'JPM' }, live: true }),
   story(PtFinancials, { name: 'www: ASML (reports in euros)', inputs: { ticker: 'ASML' }, live: true }),
   story(PtFinancials, { name: 'www: PDD (reports in yuan)', inputs: { ticker: 'PDD' }, live: true }),
+  story(PtFinancials, { name: 'A business sold between the two quarters: no change on the year before', inputs: { ticker: 'NVDA', seam: '2026-04-26' } }),
   story(PtFinancials, { name: 'No quarters', inputs: { ticker: 'NVDA' }, data: { 'fundamentals@1': { asOf: '2026-09-30', periods: [] } satisfies Fundamentals } }),
   story(PtFinancials, { name: 'Not available', inputs: { ticker: 'NVDA' }, data: null }),
 ];

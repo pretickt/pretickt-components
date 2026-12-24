@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.12.6
+ * @version 1.12.7
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -146,6 +146,11 @@ export class PtAnswer {
   readonly month = input<string>();
   /** With `earnings`, a date: its week (Monday to Friday, as the week calendar shows it) in place of the month; with `earnings-day`, the day. */
   readonly start = input<string>();
+  /**
+   * The end of the first quarter stored without a business the company sold or spun off, when it is recent (the generator passes it: BD's, March 2026);
+   * null, almost always. A quarter with the business is not compared with one without it.
+   */
+  readonly seam = input<string | null>(null);
 
   /** The company of a company topic, or null: each call below is made only for the topic that reads it (the page asked for the same). */
   private readonly of = (...topics: Topic[]) => (topics.includes(this.topic()) ? this.ticker() ?? null : null);
@@ -346,7 +351,8 @@ export class PtAnswer {
     if (!q) return say`No quarterly results are available for ${n}.`;
     const per = f.periodsPerYear ?? 4, cur = f.currency, span = per === 2 ? 'half-year' : 'quarter';
     const ago = f.periods.length > per ? f.periods.at(-1 - per)! : null;
-    const yoy = finite(q.revenue) && finite(ago?.revenue) && ago.revenue > 0 ? `, ${growth(q.revenue / ago.revenue - 1)} from a year earlier` : '';
+    const seam = this.seam(), alike = !(seam && ago && ago.period < seam && q.period >= seam);
+    const yoy = alike && finite(q.revenue) && finite(ago?.revenue) && ago.revenue > 0 ? `, ${growth(q.revenue / ago.revenue - 1)} from a year earlier` : '';
     const lead = finite(q.revenue)
       ? say`${n} reported revenue of ${cash(q.revenue, cur, { compact: true })} for the ${span} ended ${date(q.period)} (${q.fiscal})${yoy}.`
       : say`The latest reported ${span} of ${n} ended ${date(q.period)} (${q.fiscal}).`;
