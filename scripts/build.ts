@@ -7,7 +7,7 @@ import { lintComponent } from '../src/checks/lint';
 import { readComponentMeta } from '../src/checks/meta';
 import { sampleProps } from '../src/checks/props';
 import { componentFiles, overBudget } from './budget';
-import { registrySource } from './registry';
+import { registrySource, samplesSource } from './registry';
 
 rmSync('dist', { recursive: true, force: true });
 const files = componentFiles(readdirSync('components'));
@@ -30,9 +30,9 @@ const entries = files.map((f) => {
   const r = readInputs(program, resolve('components', f));
   return { tag: tagOf(f), className: r.className, version: m.version, major: m.major, question: m.question, evidence: m.evidence, inputs: r.inputs, samples: sampleProps(r.inputs) };
 });
-const registry = registrySource(entries.map((e) => ({ tag: e.tag, className: e.className, version: e.version, inputs: e.inputs, sample: e.samples[0]! })));
-const registryFile = 'src/site/registry.generated.ts';
-if (!existsSync(registryFile) || readFileSync(registryFile, 'utf8') !== registry) writeFileSync(registryFile, registry);
+const listed = entries.map((e) => ({ tag: e.tag, className: e.className, version: e.version, inputs: e.inputs, sample: e.samples[0]! }));
+for (const [file, source] of [['src/site/registry.generated.ts', registrySource(listed)], ['src/site/samples.generated.ts', samplesSource(listed)]] as const)
+  if (!existsSync(file) || readFileSync(file, 'utf8') !== source) writeFileSync(file, source);
 
 // The site app: the official compiler (Angular CLI), browser + server bundles.
 execFileSync('npx', ['ng', 'build', '--stats-json'], { stdio: 'inherit' });

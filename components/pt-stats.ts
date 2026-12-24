@@ -143,7 +143,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
 
         <div class="pt-stats-row">
           <h3>{{ name() }} stock performance by year</h3>
-          <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, change by calendar year, any dividends included'">
+          <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, change by calendar year' + withDividends()">
             <line class="pt-grid" x1="0" [attr.x2]="YW" [attr.y1]="years().zero" [attr.y2]="years().zero" />
             @for (b of years().bars; track b.year) {
               <rect class="pt-stats-ybar" [class.pt-stats-ybar-part]="b.soFar || !!b.from" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" rx="3" />
@@ -159,7 +159,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
             }
           </div>
           <p class="pt-legend"><span class="pt-key pt-key-rev">{{ name() }}</span>@if (s.spy) {<span class="pt-key pt-stats-key-tick">S&amp;P 500</span>}</p>
-          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}{{ spyApart() ? ' in the last five years' : '' }}}, any dividends included. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
+          <p class="pt-meta">{{ Window() }}: {{ name() }} {{ pct(s.total) }}@if (s.spy) {, S&amp;P 500 {{ pct(s.spy.total) }}{{ spyApart() ? ' in the last five years' : '' }}}{{ withDividends() }}. {{ s.years.at(-1)?.soFar ? s.years.at(-1)!.year + ' is to ' + date(s.asOf) + '.' : '' }}</p>
         </div>
 
         <div class="pt-stats-row">
@@ -229,6 +229,11 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
 export class PtStats {
   private readonly pt = inject(Pt);
   readonly ticker = input.required<string>();
+  /**
+   * The ex-day of the latest dividend our records hold and the adjusted closes do not carry (Rio Tinto's of Mar 6, 2026), as the generator finds it at
+   * each build; null, almost always. A window that starts before it does not say that dividends are in.
+   */
+  readonly dividendGap = input<string | null>(null);
   protected readonly stats = this.pt.stats(() => ({ ticker: this.ticker() }));
   /** The common name; a company with two listed classes by its ticker too ("Alphabet GOOG"): each class has a history of its own (growth loop, 2026-12-24). */
   protected readonly name = computed(() => { const n = plainName(this.stats.value()?.name ?? this.ticker()), t = this.ticker(); return TWO_CLASSES.has(t) ? `${n} ${t}` : n; });
@@ -237,6 +242,7 @@ export class PtStats {
    * years (gaps in the stored prices: BitMine BMNR's to Aug 20, 2020; growth loop, 2026-12-20).
    */
   protected readonly window = computed(() => { const s = this.stats.value(); return !s || fiveYears(s) ? 'in the last five years' : `since ${date(s.since)}`; });
+  protected readonly withDividends = computed(() => ((this.dividendGap() ?? '') > (this.stats.value()?.since ?? '') ? '' : ', any dividends included'));
   /** The S&P 500's figures are its own last five years beside a longer window (the nightly's SPY window is 1,260 sessions), not the same days. */
   protected readonly spyApart = computed(() => { const s = this.stats.value(); return !!s && s.fullWindow && !fiveYears(s); });
   /**

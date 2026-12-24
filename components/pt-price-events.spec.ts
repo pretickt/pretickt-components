@@ -75,6 +75,14 @@ describe('pt-price-events', () => {
     expect(cover).toContain('% over 1y, any dividends included ·');
     expect(cover).not.toContain('since ');
   });
+  it('a dividend missing from the adjusted closes inside the window: no word that dividends are in; before the window, the word stays (Rio Tinto, 2026-12-24)', async () => {
+    const pts = series[0]!.points, first = pts[0]!.t, mid = pts[100]!.t;
+    const at = async (dividendGap: string | null) => unq((await render(PtPriceEvents, { ticker: 'NVDA', range: '1y', dividendGap }, withData({ 'price-series@1': series, 'events@1': events }))).html());
+    expect(await at(mid)).toContain('% over 1y · ');
+    expect(await at(mid)).not.toContain('dividends included');
+    // the first close is already after a dividend of its own day, so that one is not in the change
+    for (const gap of [first, '2020-01-02', null]) expect(await at(gap), String(gap)).toContain('% over 1y, any dividends included · ');
+  });
   it('renders the range toggles with the current one pressed', async () => {
     const out = await html(series, events, '6m');
     expect(out).toContain('aria-pressed="true">6M<');
@@ -176,6 +184,10 @@ describe('pt-price-events, for a sector', () => {
   });
   it("the label says today's shares at each day's adjusted close; no index name; the axis in compact dollars", async () => {
     const r = await render(PtPriceEvents, { sector: 'Technology' }, withData({ 'sector@1': sector, 'events@1': ev }));
+    // the companies' worth is said with its basis once, not as a return with dividends
+    expect(r.text()).toContain("at each day's adjusted close, our own sum");
+    expect(r.text()).toMatch(/% over 1y · E/);
+    expect(r.text()).not.toContain('dividends included');
     const cap = r.el.querySelector('.pt-lede')!.textContent!;
     expect(cap).toMatch(/^What Technology's companies are worth: today's shares at each day's adjusted close/);
     expect(cap).not.toMatch(/index|\^/i);

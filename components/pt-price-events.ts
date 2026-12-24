@@ -150,6 +150,11 @@ export class PtPriceEvents {
   readonly range = input<RangeValue>('1y');
   /** On a fund's page: market events in place of analyst actions, which rate its holdings, not it. */
   readonly fund = input(false);
+  /**
+   * The ex-day of the latest dividend our records hold and the adjusted closes do not carry (Rio Tinto's of Mar 6, 2026), as the generator finds it at
+   * each build; null, almost always. A window that starts before it does not say that dividends are in.
+   */
+  readonly dividendGap = input<string | null>(null);
 
   /** The reader's choice (the toggle); the captions follow the data on screen (`series.params()`). */
   protected readonly picked = linkedSignal(() => this.range());
@@ -187,7 +192,7 @@ export class PtPriceEvents {
     if (!p.length) return '';
     // a series shorter than the range (a company listed since: the API sends the range's last sessions, fewer when it has fewer) names its own period
     const period = !s && p.length < RANGE_SESSIONS[this.shown()] ? `since ${date(p[0]!.t)}` : `over ${this.shown()}`;
-    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} ${period}, any dividends included`, missing = this.events.value() ? '' : ' · Events not available';
+    const change = `${pct(p.at(-1)!.c / p[0]!.c - 1)} ${period}${s || (this.dividendGap() ?? '') > p[0]!.t ? '' : ', any dividends included'}`, missing = this.events.value() ? '' : ' · Events not available';
     if (s) return `What ${possessive(s)} companies are worth: today's shares at each day's adjusted close, our own sum · ${usd(p.at(-1)!.c, { compact: true })} · ${change} · ${legendOf(SECTOR_KINDS)}${missing}`;
     return `Last close ${money(p.at(-1)!.c)} · ${change} · ${legendOf(this.fund() ? FUND_KINDS : COMPANY_KINDS)}${missing}`;
   });

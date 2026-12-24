@@ -44,10 +44,16 @@ function asEvents(d: CalOutlook): Events {
 }
 const october = asEvents(OCTOBER);
 
+/** Two listed classes, a name that is the ticker, a long ticker on a phone's narrow chip, a closed day. */
+const classes: Events = { asOf: '2026-10-02', items: [...([['FOX', 'Fox Corporation'], ['META', 'Meta Platforms, Inc.'], ['GOOGL', 'Alphabet Inc.'], ['BRK.B', 'Berkshire Hathaway Inc.']] as const).map(([ticker, name]): EventItem =>
+  ({ date: '2026-10-15', ticker, name, logo: null, mcap: 1e11, kind: 'dividend', meta: { amount: 0.28, payDate: null } })),
+{ date: '2026-10-16', kind: 'macro', meta: { label: 'Closed', event: 'A closed day', impact: null } }] };
+
 export const stories = [
   story(PtCalendar, { name: 'October on the evening of the 27th: what to expect from each event (made-up outlook)', inputs: { month: '2026-10' }, data: { 'events@1': october } }),
   story(PtCalendar, { name: 'The home\'s week of Oct 26 (made-up outlook)', inputs: { month: '2026-10', view: 'week', start: '2026-10-26' }, data: { 'events@1': october } }),
   story(PtCalendar, { name: 'Earnings, October (demo)', inputs: { month: '2026-10' } }),
+  story(PtCalendar, { name: 'Fox FOX beside Meta, a long ticker on a phone, a closed day (made up)', inputs: { month: '2026-10', kind: 'dividend' }, data: { 'events@1': classes } }),
   story(PtCalendar, { name: 'Dividends, October (demo)', inputs: { month: '2026-10', kind: 'dividend' } }),
   story(PtCalendar, { name: 'The home\'s week, across a month end (demo)', inputs: { month: '2026-10', view: 'week', start: '2026-09-28' } }),
   story(PtCalendar, { name: 'A week without a start: its month\'s first', inputs: { month: '2026-10', view: 'week' } }),

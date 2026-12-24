@@ -12,6 +12,7 @@ import { withAlerts } from './alerts/annotate';
 export type { RenderOptions, RenderResult } from './model';
 import { PtPage } from './page';
 import { REGISTRY } from './registry.generated';
+import { SAMPLES } from './samples.generated';
 
 /** A minute for one call: far above a healthy render, short enough that one stuck query cannot hold the nightly. */
 export const CALL_TIMEOUT_MS = 60_000;
@@ -75,12 +76,12 @@ export async function renderPage(given: PageModel, o: RenderOptions): Promise<Re
 }
 
 /**
- * Renders every component once (its registry sample), before a build renders pages concurrently: the first render of a deferred
+ * Renders every component once (its sample, samples.generated.ts), before a build renders pages concurrently: the first render of a deferred
  * placement loads its chunk, and that loading state is shared by every render in the process (a concurrent first render would
  * find it "in progress" and render the placement empty).
  */
 export async function warmUp(resolve: RenderOptions['resolve'], document = BARE_DOCUMENT): Promise<void> {
-  const items = Object.entries(REGISTRY).map(([c, e]) => ({ c, props: e.sample }));
+  const items = Object.entries(SAMPLES).map(([c, props]) => ({ c, props }));
   await renderPage({ buildId: 'warm-up', api: '', sections: [{ id: 'warm', items }] }, { document, resolve });
 }
 

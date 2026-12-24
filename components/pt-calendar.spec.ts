@@ -45,6 +45,16 @@ describe('pt-calendar', () => {
     // no answer yet, no mark
     expect(await marked('', week('2026-11-09'))).toEqual([]);
   });
+  it('a row shows the ticker beside «Fox» (two listed classes), not beside «Meta», whose name says it', async () => {
+    const at = (kind: 'earnings' | 'dividend', meta: unknown) => ['FOX', 'META'].map((ticker, i) => ({ date: '2026-10-15', ticker, name: i ? 'Meta Platforms, Inc.' : 'Fox Corporation', logo: null, mcap: 2 - i, kind, meta }));
+    const earnings = companies.find((e) => e.kind === 'earnings')!;
+    for (const [kind, meta] of [['earnings', earnings.meta], ['dividend', { amount: 0.28, payDate: null }]] as const) {
+      const { el } = await render(PtCalendar, { month: '2026-10', kind }, withData({ 'events@1': { asOf: '2026-10-02', items: at(kind, meta) } }));
+      const heads = [...el.querySelectorAll('.pt-cal-row')].map((r) => r.querySelector('summary')!.textContent!.replace(/\s+/g, ' '));
+      expect(heads.find((h) => h.includes('Fox')), kind).toMatch(/Fox\s*FOX/);
+      expect(heads.find((h) => h.includes('Meta')), kind).not.toContain('META');
+    }
+  });
   it('caps each day at four chips and reports the overflow', async () => {
     const { el } = await render(PtCalendar, { month: '2026-10' }, withData({ 'events@1': { asOf: '2026-10-02', items: many } }));
     expect(el.querySelectorAll('.pt-cal-grid .pt-cal-ev')).toHaveLength(4);

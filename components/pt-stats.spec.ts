@@ -33,6 +33,14 @@ describe('pt-stats', () => {
     expect(words).toContain('under two years of prices');
   });
 
+  it('a dividend missing from the adjusted closes since the first one: no word that dividends are in, on the line and on the chart; an older one changes nothing', async () => {
+    const s = base(), at = async (dividendGap: string | null) => (await render(PtStats, { ticker: 'NVDA', dividendGap }, withData({ 'stats@1': s }))).el;
+    const gap = await at(s.asOf.slice(0, 4) + '-03-06');
+    expect(gap.textContent!.replace(/\s+/g, ' ')).toMatch(/In the last five years: Nvidia [-+][\d.]+%, S&P 500 \+73\.0%\. /);
+    expect(gap.innerHTML).not.toContain('dividends included');
+    expect(gap.querySelector('svg[aria-label$="change by calendar year"]')).not.toBeNull();
+    for (const g of [s.since, '2019-01-02', null]) expect((await at(g)).textContent, String(g)).toContain('any dividends included');
+  });
   it('a company with two listed classes is named with its ticker: GOOG\'s history is not GOOGL\'s', async () => {
     const r = await render(PtStats, { ticker: 'GOOG' }, withData({ 'stats@1': { ...base(), ticker: 'GOOG', name: 'Alphabet Inc.' } }));
     const words = r.el.textContent!.replace(/\s+/g, ' ');

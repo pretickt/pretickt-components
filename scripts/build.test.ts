@@ -28,7 +28,7 @@ describe('build', () => {
     for (const f of ['ds.css', 'fonts', 'brand/favicon.svg', 'brand/favicon.ico', 'brand/apple-touch-icon.png']) expect(existsSync(`dist/${f}`), f).toBe(true);
     expect(index.components.find((c) => c.tag === 'pt-why-today')!.props).toContainEqual({ name: 'window', required: false, type: 'Window', default: '"1d"' });
     // the build regenerates the registry from the components: committed and generated must agree
-    execFileSync('git', ['diff', '--exit-code', '--', 'src/site/registry.generated.ts']);
+    execFileSync('git', ['diff', '--exit-code', '--', 'src/site/registry.generated.ts', 'src/site/samples.generated.ts']);
     execFileSync('npx', ['tsx', 'scripts/check.ts'], { stdio: 'inherit' });
   }, 900_000);
 

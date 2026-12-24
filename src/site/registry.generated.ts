@@ -24,29 +24,29 @@ import { PtTechnicals } from '../../components/pt-technicals';
 import { PtValue } from '../../components/pt-value';
 import { PtWhyToday } from '../../components/pt-why-today';
 
-/** Every component: its version, and props it can render with (the build renders each once before any page, see warmUp). */
-export const REGISTRY: Record<string, { version: string; sample: Record<string, unknown> }> = {
-  'pt-answer': { version: '1.12.6', sample: {} },
-  'pt-basket': { version: '1.3.2', sample: {} },
-  'pt-calendar': { version: '3.4.3', sample: { month: '2026-09' } },
-  'pt-company-card': { version: '1.4.2', sample: { ticker: 'NVDA' } },
-  'pt-company-header': { version: '1.3.3', sample: {} },
-  'pt-daily': { version: '1.2.0', sample: { ticker: 'NVDA' } },
-  'pt-feed': { version: '1.1.0', sample: {} },
-  'pt-financials': { version: '2.4.2', sample: { ticker: 'NVDA' } },
-  'pt-insiders': { version: '2.3.2', sample: { ticker: 'NVDA' } },
-  'pt-logo-map': { version: '0.7.1', sample: {} },
-  'pt-metric': { version: '2.1.2', sample: { ticker: 'NVDA', metrics: ['pe', 'pe_vs_sector', 'pe_vs_own', 'pt_upside', 'consensus', 'market_cap', 'fcf_yield', 'insider_net', 'earnings_in', 'news'] } },
-  'pt-movers': { version: '1.2.0', sample: {} },
-  'pt-news': { version: '2.4.0', sample: {} },
-  'pt-price-events': { version: '2.4.4', sample: {} },
-  'pt-price-target': { version: '2.7.4', sample: {} },
-  'pt-quality': { version: '0.3.2', sample: { ticker: 'NVDA' } },
-  'pt-screen': { version: '2.7.2', sample: {} },
-  'pt-stats': { version: '1.2.6', sample: { ticker: 'NVDA' } },
-  'pt-technicals': { version: '1.2.2', sample: { ticker: 'NVDA' } },
-  'pt-value': { version: '1.2.0', sample: { ticker: 'NVDA' } },
-  'pt-why-today': { version: '2.4.1', sample: { ticker: 'NVDA' } },
+/** Every component's version. */
+export const REGISTRY: Record<string, { version: string }> = {
+  'pt-answer': { version: '1.12.6' },
+  'pt-basket': { version: '1.3.2' },
+  'pt-calendar': { version: '3.4.3' },
+  'pt-company-card': { version: '1.4.2' },
+  'pt-company-header': { version: '1.3.3' },
+  'pt-daily': { version: '1.2.0' },
+  'pt-feed': { version: '1.1.0' },
+  'pt-financials': { version: '2.4.2' },
+  'pt-insiders': { version: '2.3.2' },
+  'pt-logo-map': { version: '0.7.1' },
+  'pt-metric': { version: '2.1.2' },
+  'pt-movers': { version: '1.2.0' },
+  'pt-news': { version: '2.4.0' },
+  'pt-price-events': { version: '2.4.4' },
+  'pt-price-target': { version: '2.7.4' },
+  'pt-quality': { version: '0.3.2' },
+  'pt-screen': { version: '2.7.2' },
+  'pt-stats': { version: '1.2.6' },
+  'pt-technicals': { version: '1.2.2' },
+  'pt-value': { version: '1.2.0' },
+  'pt-why-today': { version: '2.4.1' },
 };
 
 /**
@@ -73,11 +73,11 @@ export const REGISTRY: Record<string, { version: string; sample: Record<string, 
       @case ('pt-metric') { @defer (hydrate on viewport) {<pt-metric [ticker]="$any(p()).ticker" [metrics]="$any(p()).metrics" />} }
       @case ('pt-movers') { @defer (hydrate on viewport) {<pt-movers [sort]="$any(p()).sort ?? 'cap'" />} }
       @case ('pt-news') { @defer (hydrate on viewport) {<pt-news [ticker]="$any(p()).ticker ?? null" [sector]="$any(p()).sector ?? null" [limit]="$any(p()).limit ?? 20" />} }
-      @case ('pt-price-events') { @defer (hydrate on viewport) {<pt-price-events [ticker]="$any(p()).ticker ?? null" [sector]="$any(p()).sector ?? null" [range]="$any(p()).range ?? '1y'" [fund]="$any(p()).fund ?? false" />} }
+      @case ('pt-price-events') { @defer (hydrate on viewport) {<pt-price-events [ticker]="$any(p()).ticker ?? null" [sector]="$any(p()).sector ?? null" [range]="$any(p()).range ?? '1y'" [fund]="$any(p()).fund ?? false" [dividendGap]="$any(p()).dividendGap ?? null" />} }
       @case ('pt-price-target') { @defer (hydrate on viewport) {<pt-price-target [ticker]="$any(p()).ticker ?? null" [basket]="$any(p()).basket ?? false" [sector]="$any(p()).sector ?? null" />} }
       @case ('pt-quality') { @defer (hydrate on viewport) {<pt-quality [ticker]="$any(p()).ticker" />} }
       @case ('pt-screen') { @defer (hydrate on viewport) {<pt-screen [list]="$any(p()).list" [peersOf]="$any(p()).peersOf" [limit]="$any(p()).limit ?? 25" [sector]="$any(p()).sector" [link]="$any(p()).link ?? 'hub'" />} }
-      @case ('pt-stats') { @defer (hydrate on viewport) {<pt-stats [ticker]="$any(p()).ticker" />} }
+      @case ('pt-stats') { @defer (hydrate on viewport) {<pt-stats [ticker]="$any(p()).ticker" [dividendGap]="$any(p()).dividendGap ?? null" />} }
       @case ('pt-technicals') { @defer (hydrate on viewport) {<pt-technicals [ticker]="$any(p()).ticker" [card]="$any(p()).card ?? 'rsi'" />} }
       @case ('pt-value') { @defer (hydrate on viewport) {<pt-value [ticker]="$any(p()).ticker" [compact]="$any(p()).compact ?? false" />} }
       @case ('pt-why-today') { @defer (hydrate on viewport) {<pt-why-today [ticker]="$any(p()).ticker" [window]="$any(p()).window ?? '1d'" />} }

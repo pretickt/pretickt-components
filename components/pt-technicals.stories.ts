@@ -9,11 +9,20 @@ const CARDS: [TechCardKey, string][] = [['rsi', 'RSI'], ['support', 'Support'], 
 const twice: Technicals = { ...demo, cards: demo.cards.map((c) => (c.key !== 'rsi' ? c : { ...c, state: 'below30',
   states: c.states.map((s) => (s.key !== 'below30' ? s : { ...s, total: 2, episodes: s.episodes.slice(-2), paths: s.paths?.slice(-2) ?? null,
     stock: [{ ...s.stock[0], n: 2, up: 1 }, { ...s.stock[1], n: 2, up: 1 }] })) })) };
+// the price's own highest close just over its resistance: the axis price stands clear of the level's
+const edge: Technicals = { ...demo, cards: demo.cards.map((c) => (c.key !== 'resistance' ? c : { ...c, chart: { ...c.chart, marks: [],
+  levels: [{ ...c.chart.levels[0]!, k: 'level', v: Math.max(...(c.chart.range === 'daily' ? demo.daily : demo.weekly).c.slice(c.chart.from)) * 0.995 }] } })) };
+// today a death cross: the golden ones are drawn and not counted, and the legend says so
+const death: Technicals = { ...demo, cards: demo.cards.map((c) => (c.key !== 'cross' ? c : { ...c, state: 'death', states: c.states.slice(0, 1).map((s) => ({ ...s, key: 'death' as const })),
+  chart: { ...c.chart, range: 'weekly' as const, from: 0, marks: [{ k: 'golden' as const, t: demo.weekly.t.at(-57)! }, { k: 'death' as const, t: demo.weekly.t.at(-20)! }] } })) };
 const short: Technicals = { ...demo, fullWindow: false, since: '2025-08-01', cards: demo.cards.filter((c) => c.key !== 'ma200' && c.key !== 'cross') };
 
 export const stories = [
   ...CARDS.map(([card, name]) => story(PtTechnicals, { name: `Demo: ${name}`, inputs: { ticker: 'NVDA', card } })),
   story(PtTechnicals, { name: 'RSI below 30 only twice: the dates, no share', inputs: { ticker: 'NVDA', card: 'rsi' }, data: { 'technicals@1': twice } }),
+  story(PtTechnicals, { name: 'Fox FOX: two listed classes, always with the ticker', inputs: { ticker: 'FOX', card: 'rsi' }, data: { 'technicals@1': { ...demo, ticker: 'FOX', name: 'Fox Corporation' } } }),
+  story(PtTechnicals, { name: 'A resistance just under the highest price: the two labels apart', inputs: { ticker: 'NVDA', card: 'resistance' }, data: { 'technicals@1': edge } }),
+  story(PtTechnicals, { name: 'A death cross: the crossings counted below and the other way', inputs: { ticker: 'NVDA', card: 'cross' }, data: { 'technicals@1': death } }),
   story(PtTechnicals, { name: 'SPY, the market itself: no comparison with the market', inputs: { ticker: 'SPY', card: 'ma200' } }),
   story(PtTechnicals, { name: 'A short history: no 200-day card yet', inputs: { ticker: 'NVDA', card: 'ma200' }, data: { 'technicals@1': short } }),
   story(PtTechnicals, { name: 'A short history: since its listing', inputs: { ticker: 'NVDA', card: 'rsi' }, data: { 'technicals@1': short } }),

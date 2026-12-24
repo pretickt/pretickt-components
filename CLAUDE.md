@@ -269,10 +269,12 @@ them too, quoting the sites that write the exact number with its date. What a co
   "Nvidia", "Meta Platforms, Inc." → "Meta", "Advanced Micro Devices" → "AMD"; read against www's 517 companies on 2026-10-31: a new
   company with an odd name gets its line there). `named(name, ticker)` is the usual form, "Nvidia NVDA", the ticker without parentheses
   (Romeo, 2026-10-31), the name alone when it is the ticker in other letters ("Meta", "AMD"); a table shows the name beside the ticker
-  only when it differs. A company with two listed classes (`TWO_CLASSES`: Alphabet, Fox, News Corp) is always named with its ticker,
-  "Fox FOX": a sentence uses `pageNamed` or a mention, a table `tickerBeside`. `named` and `plainName` stay as they are: the alerts' emails
-  print them.
-- **A return says whether dividends are in it**: closes from the API are adjusted, so "+8.0% over 1y, any dividends included".
+  only when it differs. A company with two listed classes (`TWO_CLASSES`: Alphabet, Fox, News Corp) is named with its ticker,
+  "Fox FOX", in mentions, the technicals, the history and the calendar: a sentence uses `pageNamed` or a mention, a table `tickerBeside`.
+  Not yet everywhere (2026-12-24): the value page, the daily card, the box after a click and the platform's static text still say "Fox" or
+  "Alphabet" alone; new text names the ticker. `named` and `plainName` stay as they are: the alerts' emails print them.
+- **A return says whether dividends are in it**: closes from the API are adjusted, so "+8.0% over 1y, any dividends included" — unless a
+  dividend is missing from them inside the window (`dividendGap`, which the generator passes): then the words are left out.
 - **Every company a text names is a link with its logo, and its card opens on the ticker** (Romeo, 2026-10-31: "aggiungi i loghi e
   passando sopra al simbolo compare sempre la card"). A sentence is built with `say` and drawn with `<pt-say [parts]>`: each
   `mention(ticker, name, logo)` becomes `<a ptMention>` (logo, common name, ticker; `section` opens the page at one of its sections).
@@ -302,7 +304,7 @@ bars they read. Fields named `*Pct` are in percent (2.5 = +2.5%), not fractions:
   data renders, missing data shows `pt-na`), `press(f, el, label)` for interactions, `column(el, n)` for tables.
 - `npm test` = Vitest for the plain TypeScript (typologies, indicators, checks, scripts) + `ng test` for the components.
 - `npm run build`: the lint and the metadata of every component, inputs read by the TypeScript checker, the generated registry
-  (`src/site/registry.generated.ts` — never edit it), `ng build`, budgets (main bundle ≤ 244.6 KB, a component's own chunk ≤ 32 KB).
+  (`src/site/registry.generated.ts` and `samples.generated.ts` — never edit them), `ng build`, budgets (main bundle ≤ 244.6 KB, a component's own chunk ≤ 32 KB).
 - `npm run check` (after the build): for props sampled from the inputs' types, demo data renders with safe markup, missing data
   renders `pt-na`, unknown catalogue entries are tolerated; concurrent page renders are whole; each page **hydrates keeping every
   element of the server HTML** (development build: Angular validates every node; production build: as shipped) without one data

@@ -906,6 +906,14 @@
     .pt-cal-ev .pt-logo { @apply h-3 w-3; }
     .pt-cal-ev .pt-cal-cue, button.pt-cal-macro .pt-cal-cue { @apply text-2xs font-normal empty:hidden; }
     .pt-cal-more-word { @apply hidden; }
+    /* "Closed", a "$0.4081" and a "-13.6%" are wider than their column: the word as written in the narrower face, the figures' letters closer */
+    .pt-cal-macro { @apply px-0.5 font-medium normal-case tracking-tight; }
+    .pt-cal-ev .pt-cal-cue { letter-spacing: -.05em; }
+  }
+  @media (width < 23.5rem) {
+    .pt-cal-macro { @apply px-0; letter-spacing: -.04em; }
+    .pt-cal-ev { @apply px-0; }
+    .pt-cal-ev .pt-cal-cue { @apply font-sans; letter-spacing: -.07em; }
   }
   .pt-cal-more { @apply mt-0.5 cursor-pointer border-0 bg-transparent p-0 text-2xs font-semibold text-ink-soft hover:text-primary; }
   .pt-cal-week { @apply grid-cols-5; }
