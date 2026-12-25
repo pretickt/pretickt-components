@@ -29,6 +29,9 @@ export const stories = [
   // a company's dividend and stock-split pages (/stocks/<t>/dividend/, /stocks/<t>/stock-split/)
   story(PtAnswer, { name: 'Dividend (demo)', inputs: { topic: 'dividend', ticker: 'KO' } }),
   story(PtAnswer, { name: 'Stock splits (demo)', inputs: { topic: 'stock-split', ticker: 'NVDA' } }),
+  story(PtAnswer, { name: 'A split on record ahead', inputs: { topic: 'stock-split', ticker: 'NVDA' }, data: { 'events@1': { asOf: '2026-10-16', items: [
+    { date: '2024-06-10', ticker: 'NVDA', name: 'NVIDIA Corporation', logo: null, mcap: 4e12, kind: 'split', meta: { numerator: 10, denominator: 1 } },
+    { date: '2026-12-01', ticker: 'NVDA', name: 'NVIDIA Corporation', logo: null, mcap: 4e12, kind: 'split', meta: { numerator: 8, denominator: 1 } }] } } }),
   story(PtAnswer, { name: 'No split on record', inputs: { topic: 'stock-split', ticker: 'NVDA' }, data: { 'events@1': { asOf: '2026-10-16', items: [] } } }),
   // a company's history page (/stocks/<t>/history/)
   story(PtAnswer, { name: 'History (demo)', inputs: { topic: 'history', ticker: 'NVDA' } }),
