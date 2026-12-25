@@ -49,10 +49,10 @@ describe('pt-stats', () => {
   });
   it('a path that starts in the last days of December: its first January is whole inside the chart, at a phone\'s size too', () => {
     const path = ['2021-12-27', '2022-06-30', '2023-06-30', '2024-06-28', '2025-06-30', '2026-12-23'].map((t, i) => ({ t, c: 100 + i }));
-    const s = base(), years = swingChart({ ...s, path, swings: [] })!.years;
+    const s = base(), { years, gx2 } = swingChart({ ...s, path, swings: [] })!;
     expect(years.map((y) => y.label)).toEqual(['2022', '2023', '2024', '2025', '2026']);
     expect(Number(years[0]!.x) - 2 * 0.6 * LAB_FS.phone).toBeGreaterThanOrEqual(0);
-    expect(Number(years[1]!.x)).toBeCloseTo(4 + ((Date.parse('2023-01-01') - Date.parse(path[0]!.t)) / (Date.parse(path.at(-1)!.t) - Date.parse(path[0]!.t))) * 550, 0);
+    expect(Number(years[1]!.x)).toBeCloseTo(4 + ((Date.parse('2023-01-01') - Date.parse(path[0]!.t)) / (Date.parse(path.at(-1)!.t) - Date.parse(path[0]!.t))) * (Number(gx2) - 4), 0);
   });
   it('year by year: one bar per year, the last "so far", the totals in a sentence', async () => {
     const s = base(), { el, words } = await view(s);
@@ -252,5 +252,16 @@ describe('pt-stats', () => {
   it('tones only through classes: no colour written in a style', async () => {
     const { html } = await view(base());
     expect(html()).not.toMatch(/style="[^"]*(color|fill|stroke)/);
+  });
+  it('the price labels stay inside the chart at a phone\'s size, whatever the price (COST\'s and LLY\'s «$1,000» 9 px out at 390 px, www, 2026-12-25)', () => {
+    const s = statsDemo({ ticker: 'NVDA' });
+    for (const k of [0.01, 1, 10, 100]) {
+      const c = swingChart({ ...s, path: s.path.map((p) => ({ ...p, c: p.c * k })), swings: s.swings.map((w) => ({ ...w, fromClose: w.fromClose * k, toClose: w.toClose * k })) })!;
+      // measured in Chrome at 17 units: «$1,000» 54.7, «$400» 43.7
+      const wide = (t: string) => [...t].reduce((n, ch) => n + (/[.,]/.test(ch) ? 0.3 : 0.62), 0) * LAB_FS.phone;
+      for (const l of c.levels) expect(Number(c.lx) + wide(l.label), l.label).toBeLessThanOrEqual(600);
+      expect(Number(c.gx2)).toBeLessThan(Number(c.lx));
+      expect(Number(c.now.cx)).toBeCloseTo(Number(c.gx2), 0);
+    }
   });
 });

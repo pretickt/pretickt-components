@@ -3,6 +3,7 @@ import { fundamentalsDemo, INSIDER_LIST, insiderDemo, type MetricItem } from '..
 import { PtFinancials } from './pt-financials';
 import { PtInsiders } from './pt-insiders';
 import { PtMetric } from './pt-metric';
+import { PtScreen } from './pt-screen';
 import { basics, column, press, render, withData } from './_spec';
 
 const money = (s: string) => { const n = Number(s.replace(/[$,]|[KMBT]$/g, '').replace('−', '-')); return s.endsWith('B') ? n * 1e9 : s.endsWith('M') ? n * 1e6 : s.endsWith('K') ? n * 1e3 : n; };
@@ -92,6 +93,21 @@ describe('pt-insiders: "Show 20 more"', () => {
   });
 });
 
+describe('a header over figures', () => {
+  // read on the page: right over a right-aligned column, left over the others (ds.css .pt-num-th; growth loop, 2026-12-25)
+  const heads = async (c: Parameters<typeof render>[0], inputs: Record<string, unknown>) => {
+    const { el } = await render(c as never, inputs as never), cells = [...el.querySelectorAll('tbody tr:first-child td')];
+    return [...el.querySelectorAll('thead th')].map((th, i) => [th.classList.contains('pt-num-th'), cells[i]!.classList.contains('pt-num')]);
+  };
+  it('sits on their side in the quarterly results, the insiders\' trades and the lists', async () => {
+    for (const [c, inputs, n] of [[PtFinancials, { ticker: 'NVDA' }, 6], [PtInsiders, { ticker: 'NVDA' }, 3], [PtScreen, { list: 'undervalued' }, 5]] as const) {
+      const h = await heads(c as never, inputs);
+      expect(h.map(([th]) => th)).toEqual(h.map(([, td]) => td));
+      expect(h.filter(([th]) => th).length).toBeGreaterThanOrEqual(n);
+    }
+  });
+});
+
 describe('pt-financials', () => {
   basics(PtFinancials, { ticker: 'NVDA', periods: 8 });
   const f = fundamentalsDemo({ ticker: 'NVDA', periods: 8 });
@@ -118,6 +134,24 @@ describe('pt-financials', () => {
     const h = { ...f, periodsPerYear: 2 };
     expect(await html(h)).toContain(`Revenue ${pct(f.periods.at(-1)!.revenue! / f.periods.at(-3)!.revenue! - 1)} year over year`);
     expect(await html(h)).toContain('>Half<');
+  });
+  it('the quarters under the bars never touch nor leave the chart: the year in two digits when twelve share it, one in two or more past that; the table keeps them whole (every company on www, 2026-12-25)', async () => {
+    const at = async (periods: number) => {
+      const d = fundamentalsDemo({ ticker: 'NVDA', periods }); // the demo's labels say «FY26», the platform's «FY2026»
+      const { el } = await render(PtFinancials, { ticker: 'NVDA', periods }, withData({ 'fundamentals@1': { ...d, periods: d.periods.map((p) => ({ ...p, fiscal: p.fiscal.replace(/FY(?=\d\d$)/, 'FY20') })) } }));
+      return { bars: el.querySelectorAll('rect.pt-fin-rev').length, first: column(el, 1)[0]!, labels: [...el.querySelectorAll('.pt-fin-chart text')].map((t) => ({ t: t.textContent!, x: Number(t.getAttribute('x')) })) };
+    };
+    for (const n of [4, 8, 12, 20, 24, 40]) {
+      const { bars, labels, first } = await at(n), half = (l: { t: string }) => l.t.length * 5.9 / 2;
+      expect(bars, String(n)).toBe(n);
+      for (const [i, l] of labels.entries()) {
+        expect(l.x - half(l), `${n} ${l.t}`).toBeGreaterThanOrEqual(0); expect(l.x + half(l), `${n} ${l.t}`).toBeLessThanOrEqual(600);
+        if (i) expect(l.x - half(l) - labels[i - 1]!.x - half(labels[i - 1]!), `${n} ${l.t}`).toBeGreaterThan(2);
+      }
+      // the latest quarter always has its label
+      expect(labels.at(-1)!.t, String(n)).toBe(n <= 8 ? first : first.replace('FY20', 'FY'));
+    }
+    expect((await at(12)).labels).toHaveLength(12);
   });
   it('lists 20 quarters, newest first, then the rest on "Show 20 more"; no button at 20 or fewer', async () => {
     const long = fundamentalsDemo({ ticker: 'NVDA', periods: 24 });

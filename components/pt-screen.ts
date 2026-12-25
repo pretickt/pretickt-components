@@ -1,7 +1,7 @@
 /**
  * Which companies are on this list today (biggest movers, 52-week extremes, undervalued, insider buying, upgrades and downgrades,
  * golden and death crosses, low P/E, Piotroski 8–9, unusual volume, peers)?
- * @version 2.7.2
+ * @version 2.7.3
  * @evidence DataForSEO: "biggest stock losers today", "52 week low stocks", "undervalued stocks" (launch/data/08c-serp-undervalued-stocks.json)
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a row answers the click's ask with its rank and columns, the list as the page titles it
  * @evidence stockanalysis.com / finviz market-mover tables; beta: peers table on the company page
@@ -58,11 +58,11 @@ type Row = { r: ScreenRow; rank: number; chg: Cell; extra: Cell[]; spark: Return
           <thead>
             <tr>
               <th></th><th ptSortTh [state]="sort.state('company')" (sort)="sort.toggle('company')">Company</th>
-              <th ptSortTh [state]="sort.state('close')" (sort)="sort.toggle('close')">Price</th>
-              <th ptSortTh [state]="sort.state('chg')" (sort)="sort.toggle('chg')">1D</th>
-              @for (c of extra(); track c.label; let j = $index) {<th ptSortTh [state]="sort.state('x' + j)" (sort)="sort.toggle('x' + j)">{{ c.label }}</th>}
-              <th ptSortTh [state]="sort.state('pe')" (sort)="sort.toggle('pe')">P/E</th>
-              <th ptSortTh [state]="sort.state('cap')" (sort)="sort.toggle('cap')">Market cap</th><th>20D</th>
+              <th ptSortTh class="pt-num-th" [state]="sort.state('close')" (sort)="sort.toggle('close')">Price</th>
+              <th ptSortTh class="pt-num-th" [state]="sort.state('chg')" (sort)="sort.toggle('chg')">1D</th>
+              @for (c of extra(); track c.label; let j = $index) {<th ptSortTh class="pt-num-th" [state]="sort.state('x' + j)" (sort)="sort.toggle('x' + j)">{{ c.label }}</th>}
+              <th ptSortTh class="pt-num-th" [state]="sort.state('pe')" (sort)="sort.toggle('pe')">P/E</th>
+              <th ptSortTh class="pt-num-th" [state]="sort.state('cap')" (sort)="sort.toggle('cap')">Market cap</th><th>20D</th>
             </tr>
           </thead>
           <tbody>

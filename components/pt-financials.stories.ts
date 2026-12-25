@@ -5,6 +5,7 @@ import { PtFinancials } from './pt-financials';
 
 export const stories = [
   story(PtFinancials, { name: 'Eight quarters (demo)', inputs: { ticker: 'NVDA' } }),
+  story(PtFinancials, { name: 'Twelve quarters, the financials page: the years in two digits', inputs: { ticker: 'NVDA', periods: 12 }, live: true }),
   story(PtFinancials, { name: 'Twenty-four quarters: "Show 20 more"', inputs: { ticker: 'NVDA', periods: 24 } }),
   story(PtFinancials, { name: 'www: AAPL', inputs: { ticker: 'AAPL' }, live: true }),
   story(PtFinancials, { name: 'www: JPM (a bank)', inputs: { ticker: 'JPM' }, live: true }),

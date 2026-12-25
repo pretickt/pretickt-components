@@ -152,7 +152,7 @@ platform change (schema here + resolver in the private platform + a public-data 
 - **Sortable tables**: `protected readonly sort = useSort(() => rows, { k: (row) => value, … })` and `<th ptSortTh
   [state]="sort.state('k')" (sort)="sort.toggle('k')">Label</th>` in the header, rows from `sort.sorted()` (numbers high first,
   dates newest first, text A→Z without case, then reverse, then the original order; missing values last). The server renders the
-  original order.
+  original order. Over a column of figures (`td.pt-num`) the header takes `class="pt-num-th"` (right, its own type kept); a static table's `th.pt-num` is right-aligned too.
 - **Long tables show 20 rows, then "Show 20 more"**: `@if (hasMore()) {<pt-more (more)="…" />}` centered under the table (`MORE_STEP`
   = 20). Rows the component already has: `shown = linkedSignal({ source: () => this.data.value(), computation: () => MORE_STEP })`,
   rows `sort.sorted().slice(0, shown())` (sort the whole set, then cut). Rows the API has: grow the call's `limit` (pt-screen).

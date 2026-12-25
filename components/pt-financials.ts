@@ -1,6 +1,6 @@
 /**
  * Is this company growing, and is the growth turning into cash?
- * @version 2.4.3
+ * @version 2.4.4
  * @evidence "<ticker> revenue / earnings / free cash flow" long tail (marketing/ per-ticker SEO)
  * @evidence beta: growth charts and tables on the company page
  */
@@ -12,6 +12,19 @@ import { cash, currencyName, date, level, num, pct, tip } from '@pretickt/compon
 const W = 600, H = 160, PAD = 14;
 const COLS = [['quarter', 'Quarter'], ['period', 'Period end'], ['revenue', 'Revenue'], ['eps', 'GAAP EPS'], ['fcf', 'FCF'], ['gross', 'Gross'],
   ['operating', 'Operating'], ['net', 'Net']] as const;
+
+/**
+ * The quarters named under the bars, in chart units (10-unit type, about 6 a character): «Q3 FY2026» where each has the room, «Q3 FY26» with the
+ * twelve quarters of the financials page, one in two or more past that, always the latest's; the end ones inside the chart. Null = no label.
+ */
+function quarterLabels(fiscals: readonly string[], slot: number): ({ x: string; text: string } | null)[] {
+  const wide = (s: string) => s.length * 6, GAP = 3, n = fiscals.length;
+  const longest = (xs: readonly string[]) => Math.max(0, ...xs.map(wide));
+  const texts = longest(fiscals) + GAP <= slot ? fiscals : fiscals.map((s) => s.replace(/FY20(?=\d\d$)/, 'FY')), w = longest(texts);
+  // the last label, moved inside the chart, comes that much nearer to the one before it
+  const every = Math.ceil((w + GAP + Math.max(0, (w - slot) / 2)) / slot);
+  return texts.map((text, i) => ((n - 1 - i) % every ? null : { text, x: Math.max(wide(text) / 2, Math.min(W - wide(text) / 2, (i + 0.5) * slot)).toFixed(1) }));
+}
 
 @Component({
   selector: 'pt-financials',
@@ -30,12 +43,12 @@ const COLS = [['quarter', 'Quarter'], ['period', 'Period end'], ['revenue', 'Rev
           @for (q of chart().quarters; track q.fiscal) {
             @if (q.rev; as b) {<rect class="pt-fin-rev" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" [attr.data-tip]="q.tip" />}
             @if (q.fcf; as b) {<rect class="pt-fin-fcf" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" [attr.data-tip]="q.tip" />}
-            <text class="pt-axis" [attr.x]="q.x" [attr.y]="H + 12" text-anchor="middle">{{ q.fiscal }}</text>
+            @if (q.label; as l) {<text class="pt-axis" [attr.x]="l.x" [attr.y]="H + 12" text-anchor="middle">{{ l.text }}</text>}
           }
         </svg>
         <div class="pt-table-wrap">
           <table class="pt-table">
-            <thead><tr>@for (c of cols(); track c[0]) {<th ptSortTh [state]="sort.state(c[0])" (sort)="sort.toggle(c[0])">{{ c[1] }}</th>}</tr></thead>
+            <thead><tr>@for (c of cols(); track c[0]) {<th ptSortTh [class.pt-num-th]="c[0] !== 'quarter' && c[0] !== 'period'" [state]="sort.state(c[0])" (sort)="sort.toggle(c[0])">{{ c[1] }}</th>}</tr></thead>
             <tbody>
               @for (p of rows(); track p.period) {
                 <tr class="pt-fin-q">
@@ -101,9 +114,10 @@ export class PtFinancials {
     const slot = W / Math.max(1, list.length), bw = Math.max(4, slot * 0.32);
     const bar = (v: number | null, x: number) => (v == null ? null
       : { x: x.toFixed(1), y: Math.min(y(v), y(0)).toFixed(1), w: bw.toFixed(1), h: Math.max(1, Math.abs(y(v) - y(0))).toFixed(1) });
+    const labels = quarterLabels(list.map((p) => p.fiscal), slot);
     return { zero: y(0).toFixed(1), quarters: list.map((p, i) => {
       const x = i * slot + slot / 2;
-      return { fiscal: p.fiscal, x: x.toFixed(1), rev: bar(p.revenue, x - bw - 1), fcf: bar(p.fcf, x + 1),
+      return { fiscal: p.fiscal, label: labels[i], rev: bar(p.revenue, x - bw - 1), fcf: bar(p.fcf, x + 1),
         tip: tip({ [p.fiscal]: date(p.period), Revenue: this.amount(p.revenue), 'Free cash flow': this.amount(p.fcf) }) };
     }) };
   });

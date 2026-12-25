@@ -1,6 +1,6 @@
 /**
  * Are the people running this company buying or selling its stock?
- * @version 2.3.2
+ * @version 2.3.3
  * @evidence "<ticker> insider trading" long tail (marketing/ per-ticker SEO)
  * @evidence beta: insider net flow badge and Form 4 list
  */
@@ -30,7 +30,7 @@ const compact = (v: number | null) => usd(v, { compact: true });
         <p class="pt-lede">{{ summary() }}</p>
         <div class="pt-table-wrap">
           <table class="pt-table">
-            <thead><tr>@for (c of COLS; track c[0]) {<th ptSortTh [state]="sort.state(c[0])" (sort)="sort.toggle(c[0])">{{ c[1] }}</th>}</tr></thead>
+            <thead><tr>@for (c of COLS; track c[0]) {<th ptSortTh [class.pt-num-th]="c[0] === 'shares' || c[0] === 'price' || c[0] === 'value'" [state]="sort.state(c[0])" (sort)="sort.toggle(c[0])">{{ c[1] }}</th>}</tr></thead>
             <tbody>
               @for (i of rows(); track i) {
                 <tr [class]="'pt-ins-row pt-ins-' + i.type">

@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.7
+ * @version 1.2.8
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -10,9 +10,11 @@ import { Pt } from '@pretickt/components/context';
 import { classNamed, date, money, pct, tip } from '@pretickt/components/format';
 import { fiveYears, type Stats, type StatsSwing } from '@pretickt/components/typologies';
 
-const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, r: 46, t: 22, b: 44 };
+const YW = 600, YH = 150, SW = 600, SH = 248, SM = { l: 4, t: 22, b: 44 };
 /** The swing labels' font size in chart units: 10 on a wide screen, 17 on a phone (ds.css .pt-stats-lab, below 40rem: about 10 px at 360–390 px). */
 export const LAB_FS = { wide: 10, phone: 17 } as const;
+/** The price labels' room at the right, in chart units: the longest at the phone's size (Geist: a digit 0.62 em at most, a comma or a point 0.3), 46 at least. */
+const roomFor = (labels: readonly string[]) => Math.max(46, ...labels.map((t) => Math.ceil(8 + [...t].reduce((n, ch) => n + (ch === ',' || ch === '.' ? 0.3 : 0.62), 0) * LAB_FS.phone)));
 /** Half a year's label at the phone's size (four characters, 0.6 em each): a path that starts in the last days of December has its first January at the very edge. */
 const YEAR_HALF = Math.ceil(2 * 0.6 * LAB_FS.phone);
 
@@ -87,30 +89,31 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
   const pts = s.path;
   if (pts.length < 2) return null;
   const t = (iso: string) => Date.parse(`${iso}T00:00:00Z`), t0 = t(pts[0]!.t), t1 = t(pts.at(-1)!.t);
-  const x = (iso: string) => SM.l + ((t(iso) - t0) / (t1 - t0 || 1)) * (SW - SM.l - SM.r);
   const cs = pts.map((p) => p.c), lo = Math.log(Math.min(...cs) * 0.92), hi = Math.log(Math.max(...cs) * 1.08);
+  // three price levels at round values across the range
+  const levels = [0.15, 0.5, 0.85].map((f) => { const v = Math.exp(lo + (hi - lo) * f), p = 10 ** Math.floor(Math.log10(v)); return Math.round(v / p) * p; })
+    .filter((v, i, a) => a.indexOf(v) === i), priced = (v: number) => money(v, v < 10 ? 2 : 0);
+  const right = SW - roomFor(levels.map(priced));
+  const x = (iso: string) => SM.l + ((t(iso) - t0) / (t1 - t0 || 1)) * (right - SM.l);
   const y = (v: number) => SM.t + ((hi - Math.log(v)) / (hi - lo || 1)) * (SH - SM.t - SM.b);
   const line = (from: string, to: string) => pts.filter((p) => p.t >= from && p.t <= to).map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.c).toFixed(1)}`).join('');
   const falls = s.swings.filter((w) => w.kind === 'fall'), rises = s.swings.filter((w) => w.kind === 'rise');
   const deepest = falls.reduce<StatsSwing | null>((a, b) => (!a || b.size < a.size ? b : a), null);
   const largest = rises.reduce<StatsSwing | null>((a, b) => (!a || b.size > a.size ? b : a), null);
   const main = new Set([deepest, largest, s.swings.at(-1), s.swings.at(-2)].filter(Boolean));
-  // three price levels at round values across the range
-  const levels = [0.15, 0.5, 0.85].map((f) => { const v = Math.exp(lo + (hi - lo) * f), p = 10 ** Math.floor(Math.log10(v)); return Math.round(v / p) * p; })
-    .filter((v, i, a) => a.indexOf(v) === i);
-  const ly = placeLabels(s.swings.map((w) => ({ text: pct(w.size, 0), x: Math.max(SM.l + 18, Math.min(SW - SM.r - 18, x(w.to))), turn: y(w.toClose), up: w.kind === 'rise', main: main.has(w) })));
+  const ly = placeLabels(s.swings.map((w) => ({ text: pct(w.size, 0), x: Math.max(SM.l + 18, Math.min(right - 18, x(w.to))), turn: y(w.toClose), up: w.kind === 'rise', main: main.has(w) })));
   const years: { label: string; x: string }[] = [];
   for (let yr = Number(pts[0]!.t.slice(0, 4)) + 1; yr <= Number(pts.at(-1)!.t.slice(0, 4)); yr++) years.push({ label: String(yr), x: Math.max(YEAR_HALF, x(`${yr}-01-01`)).toFixed(1) });
   return {
     all: line(pts[0]!.t, pts.at(-1)!.t),
     swings: s.swings.map((w, i) => {
-      const up = w.kind === 'rise', lx = Math.max(SM.l + 18, Math.min(SW - SM.r - 18, x(w.to)));
+      const up = w.kind === 'rise', lx = Math.max(SM.l + 18, Math.min(right - 18, x(w.to)));
       return { ...w, d: line(w.from, w.to), cx: x(w.to).toFixed(1), cy: y(w.toClose).toFixed(1), lx: lx.toFixed(1), ly: ly[i] == null ? null : ly[i]!.toFixed(1),
         main: main.has(w), tip: tip({ [up ? 'A rise' : 'A fall']: pct(w.size), From: `${money(w.fromClose)} (${monthYear(w.from)})`, To: `${money(w.toClose)} (${monthYear(w.to)})${w.open ? ', so far' : ''}`,
           Took: span(w.sessions), ...(up ? {} : { Back: w.back ? monthYear(w.back) : 'not yet' }) }) };
     }),
-    levels: levels.map((v) => ({ y: y(v).toFixed(1), label: money(v, v < 10 ? 2 : 0) })), years,
-    now: { cx: x(pts.at(-1)!.t).toFixed(1), cy: y(pts.at(-1)!.c).toFixed(1) }, gx2: (SW - SM.r).toFixed(1), lx: (SW - SM.r + 6).toFixed(1),
+    levels: levels.map((v) => ({ y: y(v).toFixed(1), label: priced(v) })), years,
+    now: { cx: x(pts.at(-1)!.t).toFixed(1), cy: y(pts.at(-1)!.c).toFixed(1) }, gx2: right.toFixed(1), lx: (right + 6).toFixed(1),
   };
 }
 

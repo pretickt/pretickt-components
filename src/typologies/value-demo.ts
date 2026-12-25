@@ -231,10 +231,10 @@ const intc = (): Value => ({ ...head('INTC', 'Intel'), pe: { now: null, median: 
   ] },
   { key: 'price', tone: 'flat', verdict: 'hard to judge', cards: [
     card('na', 'price vs profit', '—', 'it lost money in 12 months: no P/E', 'Intel has no P/E ratio: it lost money over the last 12 months (Oct 26, 2026).',
-      'With a loss there is no price for each $1 of profit; the price against its assets is the measure that works.',
+      'With a loss there is no price for each $1 of profit; the price against its book value is the measure that works.',
       'FMP income-statement (EPS, last 4 quarters)', { kind: 'bars', values: [-0.38, 0.02, -0.19, -0.08] }, { term: 'P/E ratio' }),
-    card('flat', 'price vs assets', '1.1×', 'what its assets are worth on paper', 'Intel trades at 1.1 times its book value (Oct 26, 2026), near the bottom of its range.',
-      'About what its factories and cash are worth: the measure to read when there is no profit.', 'FMP ratios (price to book)',
+    card('flat', 'price vs assets', '1.1×', 'times what it owns minus what it owes', 'Intel trades at 1.1 times its book value (Oct 26, 2026), near the bottom of its range.',
+      'About what it owns minus what it owes, on paper: the measure to read when there is no profit.', 'FMP ratios (price to book)',
       { kind: 'range', low: 0.8, high: 3.5, value: 1.1, mark: 2, labels: ['0.8×', '3.5×'] }, { term: 'price to book' }),
     card('neg', 'analyst ratings, 90 days', '0 up, 2 down', 'ratings raised and cut',
       'In the 90 days to Oct 26, 2026, Morgan Stanley and Bank of America downgraded Intel; Citi kept its rating.',

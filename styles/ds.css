@@ -984,6 +984,8 @@
   .pt-table td { @apply border-b border-border/60 px-3 py-1.5 align-middle; }
   .pt-table tr:last-child td { @apply border-b-0; }
   .pt-num { @apply text-right font-mono whitespace-nowrap; }
+  /* a header sits on its figures' side: pt-num over a static table's, pt-num-th over a sortable one's (its own type and width kept) */
+  .pt-table th.pt-num, .pt-table th.pt-num-th { text-align: right; }
   .pt-scr-rank { @apply w-6 text-xs text-ink-soft; }
   .pt-scr-co { @apply text-ink no-underline hover:text-primary; }
   .pt-scr-co span { @apply text-xs text-ink-soft; }
@@ -1466,7 +1468,6 @@
   @media (max-width: 26rem) { .pt-bk-mv { grid-template-columns: minmax(0, 1fr) repeat(3, 3.1rem); font-size: .8125rem; } }
   .pt-bk-lab { display: none; }
   @media (min-width: 48rem) { .pt-bk-lab { display: table-cell; } }
-  .pt-bk .pt-table th.pt-num { text-align: right; }
   /* a sector's companies are all in the server's HTML (every link): those after the 25th wait for "Show all" */
   .pt-bk-rows:not(.pt-bk-all) .pt-bk-later { display: none; }
   .pt-bk-other { display: block; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1542,7 +1543,6 @@
   .pt-article .pt-table th { vertical-align: bottom; }
   .pt-article .pt-table td { vertical-align: top; min-width: 7rem; }
   .pt-article .pt-table td.pt-num { min-width: 0; }
-  .pt-article .pt-table th.pt-num { text-align: right; }
   .pt-article .pt-table tr:has(strong) td { background: var(--color-surface); }
   .pt-article-fig { margin: 1.75em 0 0; }
   /* the image at most its own size (a small card stays sharp), never wider than the column; a phone gets the phone's drawing (<picture>) */
