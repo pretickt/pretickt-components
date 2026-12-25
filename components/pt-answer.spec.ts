@@ -87,6 +87,16 @@ describe('pt-answer', () => {
     expect(await said('unusual_volume')).toBe('The stocks trading furthest above their usual volume on Oct 16, 2026: Nvidia NVDA 4.1× and AMD 3.2×.');
   });
 
+  it('a list with one stock on it speaks of one: Figma alone near its 52-week low, MP Materials alone at twice its volume (www, 2026-12-25)', async () => {
+    const said = (list: string, more: Partial<ScreenRow> = {}) => text({ topic: 'list', list }, { 'screen@1': screen([row('FIG', 'Figma, Inc.', more)]) });
+    expect(await said('52w_low')).toBe('Only one stock closed near its 52-week low on Oct 16, 2026: Figma FIG.');
+    expect(await said('52w_high')).toBe('Only one stock closed near its 52-week high on Oct 16, 2026: Figma FIG.');
+    expect(await said('unusual_volume', { volumeRatio: 2.04 })).toBe('Only one stock traded at least twice its usual volume on Oct 16, 2026: Figma FIG 2.0×.');
+    expect(await said('golden_cross', { cross: '2026-10-14' })).toBe('Only one stock had a golden cross in the two weeks to Oct 16, 2026: Figma FIG (Oct 14, 2026).');
+    expect(await said('death_cross', { cross: '2026-10-14' })).toBe('Only one stock had a death cross in the two weeks to Oct 16, 2026: Figma FIG (Oct 14, 2026).');
+    expect(await text({ topic: 'list', list: '52w_low' }, { 'screen@1': screen([]) })).toBe('No stock is near its 52-week low on Oct 16, 2026.');
+  });
+
   it('no target in a year is an answer too, not a missing page', async () => {
     expect(await text({ topic: 'price-target', ticker: 'XYZ' }, { 'analysts@1': analysts({ summary: null }), 'metric@1': consensus('Hold') }))
       .toBe('No analyst published a price target for XYZ Demo XYZ in the last 12 months. Rating consensus: Hold.');

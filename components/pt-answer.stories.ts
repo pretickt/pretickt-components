@@ -18,6 +18,8 @@ export const stories = [
   story(PtAnswer, { name: 'Technicals: the averages and the 52-week range (demo)', inputs: { topic: 'technicals', ticker: 'NVDA' } }),
   story(PtAnswer, { name: 'A market list (demo)', inputs: { topic: 'list', list: 'biggest_gainers' } }),
   story(PtAnswer, { name: 'A sector\'s list (demo)', inputs: { topic: 'list', list: '52w_low', sector: 'Healthcare' } }),
+  story(PtAnswer, { name: 'A list with one stock on it', inputs: { topic: 'list', list: '52w_low' }, data: { 'screen@1': { asOf: '2026-12-24', rows: [{ ticker: 'FIG', name: 'Figma, Inc.', sector: 'Technology', logo: null, close: 14.13,
+    chg1d: -0.012, offHigh: -0.9, pe: null, ptUpside: null, marketCap: 7e9, insiderNet: null, volumeRatio: 1, spark: [], self: false }] } } }),
   story(PtAnswer, { name: 'A sector: its companies, their worth and their targets (demo)', inputs: { topic: 'sector', sector: 'Technology' } }),
   story(PtAnswer, { name: 'Earnings calendar (demo)', inputs: { topic: 'earnings', month: '2026-10' } }),
   story(PtAnswer, { name: 'Dividend calendar (demo)', inputs: { topic: 'dividends', month: '2026-10' } }),

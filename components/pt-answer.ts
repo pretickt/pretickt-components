@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.13.2
+ * @version 1.13.3
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -75,16 +75,18 @@ const worth = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(1)} trillion` :
 
 /**
  * Who leads each list, with the number it ranks by: `say` takes the sector ("Technology " on a sector page, else ""), the session and
- * the leaders already joined; `none` is the answer of an empty list.
+ * the leaders already joined; `none` is the answer of an empty list, `one` of a list with one company, where a rule can leave one alone.
  */
-const LISTS: Record<ScreenList, { say: (sec: string, d: string, top: Said) => Said; item: (r: ScreenRow) => Said; none: (sec: string, d: string) => string }> = {
+const LISTS: Record<ScreenList, { say: (sec: string, d: string, top: Said) => Said; one?: (sec: string, d: string, it: Said) => Said; item: (r: ScreenRow) => Said; none: (sec: string, d: string) => string }> = {
   biggest_losers: { say: (sec, d, top) => say`The biggest ${sec}losers on ${d}: ${top}.`, item: (r) => say`${who(r)} ${pct(r.chg1d)}`,
     none: (sec, d) => `No ${sec}stock fell on ${d}.` },
   biggest_gainers: { say: (sec, d, top) => say`The biggest ${sec}gainers on ${d}: ${top}.`, item: (r) => say`${who(r)} ${pct(r.chg1d)}`,
     none: (sec, d) => `No ${sec}stock rose on ${d}.` },
-  '52w_low': { say: (sec, d, top) => say`The largest ${sec}stocks near their 52-week low on ${d}: ${top}.`, item: (r) => [who(r)],
+  '52w_low': { say: (sec, d, top) => say`The largest ${sec}stocks near their 52-week low on ${d}: ${top}.`,
+    one: (sec, d, it) => say`Only one ${sec}stock closed near its 52-week low on ${d}: ${it}.`, item: (r) => [who(r)],
     none: (sec, d) => `No ${sec}stock is near its 52-week low on ${d}.` },
-  '52w_high': { say: (sec, d, top) => say`The largest ${sec}stocks near their 52-week high on ${d}: ${top}.`, item: (r) => [who(r)],
+  '52w_high': { say: (sec, d, top) => say`The largest ${sec}stocks near their 52-week high on ${d}: ${top}.`,
+    one: (sec, d, it) => say`Only one ${sec}stock closed near its 52-week high on ${d}: ${it}.`, item: (r) => [who(r)],
     none: (sec, d) => `No ${sec}stock is near its 52-week high on ${d}.` },
   undervalued: { say: (sec, d, top) => say`On ${d}, the undervalued ${sec}stocks with the most upside to their average analyst target are ${top}.`,
     item: (r) => say`${who(r)} (${pct(r.ptUpside, 0)})`, none: (sec, d) => `No ${sec}stock passes the undervalued screen on ${d}.` },
@@ -99,14 +101,17 @@ const LISTS: Record<ScreenList, { say: (sec: string, d: string, top: Said) => Sa
     item: (r) => say`${who(r)} ${r.rating?.dir === 'down' ? 'downgraded' : 'upgraded'} by ${r.rating?.firm ?? 'an analyst'}`,
     none: (sec, d) => `No analyst upgraded or downgraded a ${sec}stock in the week to ${d}.` },
   golden_cross: { say: (sec, d, top) => say`${sec ? `${sec}stocks` : 'Stocks'} whose 50-day average crossed above their 200-day lately (a golden cross), as of ${d}: ${top}.`,
+    one: (sec, d, it) => say`Only one ${sec}stock had a golden cross in the two weeks to ${d}: ${it}.`,
     item: (r) => say`${who(r)} (${r.cross ? date(r.cross) : 'lately'})`, none: (sec, d) => `No ${sec}stock had a golden cross in the two weeks to ${d}.` },
   death_cross: { say: (sec, d, top) => say`${sec ? `${sec}stocks` : 'Stocks'} whose 50-day average crossed below their 200-day lately (a death cross), as of ${d}: ${top}.`,
+    one: (sec, d, it) => say`Only one ${sec}stock had a death cross in the two weeks to ${d}: ${it}.`,
     item: (r) => say`${who(r)} (${r.cross ? date(r.cross) : 'lately'})`, none: (sec, d) => `No ${sec}stock had a death cross in the two weeks to ${d}.` },
   low_pe: { say: (sec, d, top) => say`The profitable ${sec}stocks with the lowest P/E ratios on ${d}: ${top}.`, item: (r) => say`${who(r)} ${num(r.pe, 1)}`,
     none: (sec, d) => `No profitable ${sec}stock has a P/E on ${d}.` },
   piotroski: { say: (sec, d, top) => say`The largest ${sec}companies with a Piotroski F-score of 8 or 9 on ${d}: ${top}.`,
     item: (r) => say`${who(r)} (${r.fscore ?? '—'} of 9)`, none: (sec, d) => `No ${sec}company scores 8 or 9 on the Piotroski checks on ${d}.` },
   unusual_volume: { say: (sec, d, top) => say`The ${sec}stocks trading furthest above their usual volume on ${d}: ${top}.`,
+    one: (sec, d, it) => say`Only one ${sec}stock traded at least twice its usual volume on ${d}: ${it}.`,
     item: (r) => say`${who(r)} ${num(r.volumeRatio, 1)}×`, none: (sec, d) => `No ${sec}stock traded twice its usual volume on ${d}.` },
 };
 
@@ -375,6 +380,7 @@ export class PtAnswer {
     if (l === null) return null;
     const rule = LISTS[this.list()] ?? LISTS.biggest_losers;
     const sec = this.sector() ? `${this.sector()} ` : '', d = date(l.asOf);
+    if (l.rows.length === 1 && rule.one) return rule.one(sec, d, rule.item(l.rows[0]!));
     return l.rows.length ? rule.say(sec, d, andSaid(l.rows.slice(0, 3).map(rule.item))) : [rule.none(sec, d)];
   }
 
