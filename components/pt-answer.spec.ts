@@ -60,6 +60,9 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'technicals', ticker: 'NVDA' }, { 'price-series@1': [{ ticker: 'NVDA', points }], 'metric@1': [...card, m('rsi14', 23.4), m('support', -0.028), m('resistance', 0.163)] })).toBe(
       'Nvidia NVDA closed at $120.00 on Oct 16, 2026, 16.8% above its 200-day moving average of $102.70 and 8.7% above its 50-day moving average of ' +
       '$110.40. It is 8.6% below its 52-week high of $131.25; its 52-week low is $98.50. Its 14-day RSI is 23; its nearest support is 2.8% below the price and its nearest resistance 16.3% above.');
+    // no support under the price: the resistance's own clause is whole (SK hynix on www, 2026-12-25: «its nearest resistance 9.3% above»)
+    expect(await text({ topic: 'technicals', ticker: 'NVDA' }, { 'price-series@1': [{ ticker: 'NVDA', points }], 'metric@1': [...card, m('rsi14', 47), m('resistance', 0.093)] }))
+      .toMatch(/ Its 14-day RSI is 47; its nearest resistance is 9\.3% above the price\.$/);
     // a young listing: the 50-day average and its range so far
     expect(await text({ topic: 'technicals', ticker: 'NVDA' }, { 'price-series@1': [{ ticker: 'NVDA', points: points.slice(-60) }], 'metric@1': [] })).toBe(
       'Nvidia NVDA closed at $120.00 on Oct 16, 2026, 8.7% above its 50-day moving average of $110.40. It is 0.8% below its high since ' +
@@ -344,27 +347,27 @@ describe('pt-answer', () => {
     const said = (items: unknown[]) => text({ topic: 'stock-split', ticker: 'NVDA' }, answers(items)), d = 'Oct 16, 2026';
     // none ahead: the page's own words under «Will Nvidia split its stock?» (the question people type), then the last one
     expect(await said([sp('2000-06-27', 2, 1), sp('2006-04-07', 3, 2), sp('2021-07-20', 4, 1), sp('2024-06-10', 10, 1)])).toBe(
-      `As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split its stock 10-for-1 on Jun 10, 2024; every share became 10. ` +
+      `As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split 10-for-1 on Jun 10, 2024; every share became 10. ` +
       'It has split 4 times since 2000: 10-for-1 on Jun 10, 2024, 4-for-1 on Jul 20, 2021, 3-for-2 on Apr 7, 2006 and 2-for-1 on Jun 27, 2000. One share held before the first of them is 120 shares today.');
     // one on record ahead, after a split and as the first
     expect(await said([sp('2024-06-10', 10, 1), sp('2026-12-01', 5, 1)])).toBe(
-      `As of ${d}, a 5-for-1 stock split of Nvidia NVDA is on record, taking effect on Dec 1, 2026; every share becomes 5. It last split its stock 10-for-1 on Jun 10, 2024; every share became 10.`);
+      `As of ${d}, a 5-for-1 stock split of Nvidia NVDA is on record, taking effect on Dec 1, 2026; every share becomes 5. It last split 10-for-1 on Jun 10, 2024; every share became 10.`);
     expect(await said([sp('2026-12-01', 8, 1)])).toBe(
       `As of ${d}, an 8-for-1 stock split of Nvidia NVDA is on record, taking effect on Dec 1, 2026; every share becomes 8. It is its first split on record.`);
     // two ahead: the nearest; a reverse one says so
     expect(await said([sp('2026-12-01', 1, 10), sp('2027-03-01', 2, 1)])).toMatch(/, a 1-for-10 reverse split of Nvidia NVDA is on record, taking effect on Dec 1, 2026; every 10 shares become 1\./);
     // just done: on its first session a split is the last one, no longer ahead
-    expect(await said([sp(ASOF, 4, 1)])).toBe(`As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split its stock 4-for-1 on ${d}; every share became 4.`);
+    expect(await said([sp(ASOF, 4, 1)])).toBe(`As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split 4-for-1 on ${d}; every share became 4.`);
     // a reverse split, an odd ratio
     expect(await said([sp('2020-03-02', 1, 8)])).toBe(
-      `As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split its stock 1-for-8 on Mar 2, 2020, a reverse split; every 8 shares became 1.`);
-    expect(await said([sp('2014-04-03', 999, 500)])).toContain('It last split its stock 999-for-500 on Apr 3, 2014; every 500 shares became 999.');
+      `As of ${d}, no upcoming stock split of Nvidia NVDA is on record. It last split 1-for-8 on Mar 2, 2020, a reverse split; every 8 shares became 1.`);
+    expect(await said([sp('2014-04-03', 999, 500)])).toContain('It last split 999-for-500 on Apr 3, 2014; every 500 shares became 999.');
     // never
     expect(await said([])).toBe(`As of ${d}, no stock split of Nvidia NVDA is on record, past or upcoming.`);
     // one of two classes: the page's own share, by its ticker
     const googl = { ...nvda, ticker: 'GOOGL', name: 'Alphabet Inc.' };
     expect(await text({ topic: 'stock-split', ticker: 'GOOGL' }, answers([sp('2022-07-18', 20, 1, googl)], googl))).toBe(
-      `As of ${d}, no upcoming stock split of Alphabet GOOGL is on record. It last split its stock 20-for-1 on Jul 18, 2022; every share became 20.`);
+      `As of ${d}, no upcoming stock split of Alphabet GOOGL is on record. It last split 20-for-1 on Jul 18, 2022; every share became 20.`);
   });
   it('the dividend answer asks for five years of its dividends, the next 120 days and the header\'s own price call; the split answer for every split on record', async () => {
     const d = await render(PtAnswer, { topic: 'dividend', ticker: 'NVDA' });

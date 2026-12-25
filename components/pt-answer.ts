@@ -320,7 +320,7 @@ export class PtAnswer {
     // the technicals page's figures, as the badges read them (2026-11-17): the RSI and how far the nearest levels are
     const v = (k: string) => card?.find((m) => m.key === k)?.value ?? null, rsi = v('rsi14'), sup = v('support'), res = v('resistance');
     const away = (x: number) => `${pct(Math.abs(x)).replace('+', '')}`;
-    const levels = [sup != null ? `its nearest support is ${away(sup)} below the price` : null, res != null ? `its nearest resistance ${away(res)} above` : null].filter(Boolean).join(' and ');
+    const levels = [sup != null ? `its nearest support is ${away(sup)} below the price` : null, res != null ? (sup != null ? `its nearest resistance ${away(res)} above` : `its nearest resistance is ${away(res)} above the price`) : null].filter(Boolean).join(' and ');
     const tech = rsi == null ? (levels ? ` ${levels.charAt(0).toUpperCase()}${levels.slice(1)}.` : '') : ` Its 14-day RSI is ${Math.round(rsi)}${levels ? `; ${levels}` : ''}.`;
     return say`${n} closed at ${money(c)} on ${date(last.t)}, ${mas}. It is ${versus(c / hi - 1)} ${range}.${tech}`;
   }
@@ -500,7 +500,7 @@ export class PtAnswer {
     const worth = past.reduce((a, i) => a * (i.meta.numerator / i.meta.denominator), 1);
     const history = past.length < 2 ? '' : ` It has split ${past.length} times since ${past[0]!.date.slice(0, 4)}: ${and(named)}${past.length > SPLITS_NAMED ? ' and earlier ones' : ''}.` +
       (worth > 1 ? ` One share held before the first of them is ${fig(worth)} shares today.` : '');
-    return say`${ahead} It last split its stock ${ratio(last)} on ${date(last.date)}${reverse(last) ? ', a reverse split' : ''}; ${became(last)}.${history}`;
+    return say`${ahead} It last split ${ratio(last)} on ${date(last.date)}${reverse(last) ? ', a reverse split' : ''}; ${became(last)}.${history}`;
   }
 
   /** The earnings of a week, or of one day: the calendar's five sessions, the day's reports by their time. */
