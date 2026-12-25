@@ -124,3 +124,29 @@ export function fiveYears(s: { fullWindow: boolean; since: string; asOf: string 
   const from = new Date(Date.parse(`${y}-${md}T00:00:00Z`) - FIVE_YEARS_GRACE * 86_400_000).toISOString().slice(0, 10);
   return s.since >= from;
 }
+
+const epoch = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+const daysAfter = (iso: string, n: number) => new Date(epoch(iso) + n * 86_400_000).toISOString().slice(0, 10);
+/** Two payments of one amount this many days apart are one payment the source dated twice (Bio-Techne, Aug 17 and Aug 24, 2026). */
+const REDATED_DAYS = 10;
+/**
+ * A year of dividends, what a yield is made of (pt-answer's and the platform's stock comparisons': one rule, one figure): those of the last 365 days,
+ * each payment of the year counted once. A payment just before the window still counts
+ * while the one that takes its place a year later has not gone ex-dividend and the company keeps its rhythm (Apple on 2026-11-10: three
+ * of its four, the fourth a day past the window; not Skyworks, silent since May), and the oldest in the window no longer counts once its
+ * own a year later has (an ex-date a few days earlier this year: five quarters for four). "Takes its place": within half the company's
+ * usual gap of the same day a year later, a month at most, so a yearly special a month after a regular payment is never taken for it
+ * (PACCAR). The count is never a guess at the company's rhythm: the median gap read three a year for Pfizer's quarters, 77 and 105 days
+ * apart (a yield of 4.6% for 6.1% on 2026-11-18).
+ */
+export function dividendYear<T extends { date: string; meta: { amount: number } }>(all: readonly T[], asOf: string): T[] {
+  const past = all.filter((i, k) => k === 0 || i.meta.amount !== all[k - 1]!.meta.amount || epoch(i.date) - epoch(all[k - 1]!.date) > REDATED_DAYS * 86_400_000);
+  const lastSix = past.slice(-6), gaps = lastSix.slice(1).map((i, k) => (epoch(i.date) - epoch(lastSix[k]!.date)) / 86_400_000).sort((a, b) => a - b);
+  const gap = (gaps[Math.floor(gaps.length / 2)] ?? 60) * 86_400_000, slack = Math.min(30 * 86_400_000, gap / 2);
+  const start = daysAfter(asOf, -365), year = past.filter((i) => i.date > start);
+  const replaced = (i: T, by: readonly T[]) => by.some((j) => j !== i && Math.abs(epoch(j.date) - epoch(daysAfter(i.date, 365))) <= slack);
+  while (year.length > 1 && replaced(year[0]!, year)) year.shift();
+  const before = past.filter((i) => i.date <= start).at(-1), last = past.at(-1);
+  if (before && last && epoch(start) - epoch(before.date) <= slack && epoch(asOf) - epoch(last.date) <= 1.5 * gap && !replaced(before, year)) year.unshift(before);
+  return year;
+}

@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.13.1
+ * @version 1.13.2
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -22,7 +22,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtSay } from '@pretickt/components/ds';
 import { amount, andSaid, cash, date, level, mention, money, num, pct, plainName as commonName, say, usd, type Mention, type Said } from '@pretickt/components/format';
-import { fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
+import { dividendYear, fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 export { plainName } from '@pretickt/components/format';
 
@@ -55,28 +55,6 @@ const SURPRISE = 0.02, REPORTS = 8, MIN_MOVES = 4;
 const beat = (actual: number, est: number) => (est === 0 ? actual : (actual - est) / Math.abs(est)) > SURPRISE + 1e-9; // exactly 2% is in line: 2.04 against 2.00 divides to 0.02000000000000002
 /** A company still pays while its last ex-dividend date is within this many days (a yearly payer included). */
 const PAYING_DAYS = 400;
-/** Two payments of one amount this many days apart are one payment the source dated twice (Bio-Techne, Aug 17 and Aug 24, 2026). */
-const REDATED_DAYS = 10;
-/**
- * A year of dividends: those of the last 365 days, each payment of the year counted once. A payment just before the window still counts
- * while the one that takes its place a year later has not gone ex-dividend and the company keeps its rhythm (Apple on 2026-11-10: three
- * of its four, the fourth a day past the window; not Skyworks, silent since May), and the oldest in the window no longer counts once its
- * own a year later has (an ex-date a few days earlier this year: five quarters for four). "Takes its place": within half the company's
- * usual gap of the same day a year later, a month at most, so a yearly special a month after a regular payment is never taken for it
- * (PACCAR). The count is never a guess at the company's rhythm: the median gap read three a year for Pfizer's quarters, 77 and 105 days
- * apart (a yield of 4.6% for 6.1% on 2026-11-18).
- */
-function yearOf<T extends { date: string; meta: { amount: number } }>(all: readonly T[], asOf: string): T[] {
-  const past = all.filter((i, k) => k === 0 || i.meta.amount !== all[k - 1]!.meta.amount || ms(i.date) - ms(all[k - 1]!.date) > REDATED_DAYS * 86_400_000);
-  const lastSix = past.slice(-6), gaps = lastSix.slice(1).map((i, k) => (ms(i.date) - ms(lastSix[k]!.date)) / 86_400_000).sort((a, b) => a - b);
-  const gap = (gaps[Math.floor(gaps.length / 2)] ?? 60) * 86_400_000, slack = Math.min(30 * 86_400_000, gap / 2);
-  const start = plusDays(asOf, -365), year = past.filter((i) => i.date > start);
-  const replaced = (i: T, by: readonly T[]) => by.some((j) => j !== i && Math.abs(ms(j.date) - ms(plusDays(i.date, 365))) <= slack);
-  while (year.length > 1 && replaced(year[0]!, year)) year.shift();
-  const before = past.filter((i) => i.date <= start).at(-1), last = past.at(-1);
-  if (before && last && ms(start) - ms(before.date) <= slack && ms(asOf) - ms(last.date) <= 1.5 * gap && !replaced(before, year)) year.unshift(before);
-  return year;
-}
 /** A split's figure: "10", "1.5". */
 const fig = (v: number) => String(Math.round(v * 1000) / 1000);
 type Split = Extract<EventItem, { kind: 'split' }>;
@@ -470,7 +448,7 @@ export class PtAnswer {
       // a payment that at least doubled reads by its amounts, not as "up 2,400.0%"
       : last.meta.amount >= 2 * before.meta.amount ? `, up from ${amount(before.meta.amount)} a year earlier`
       : `, ${growth(last.meta.amount / before.meta.amount - 1)} from ${amount(before.meta.amount)} a year earlier`;
-    const year = yearOf(past, e.asOf), sum = year.reduce((a, i) => a + i.meta.amount, 0);
+    const year = dividendYear(past, e.asOf), sum = year.reduce((a, i) => a + i.meta.amount, 0);
     const close = this.recent.value()?.[0]?.points.at(-1)?.c;
     const yielding = finite(close) && close > 0 ? `, a yield of ${level(sum / close)} on the last close of ${money(close)}` : '';
     const total = year.length ? ` Over the last 12 months it paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.` : '';

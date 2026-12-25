@@ -147,6 +147,8 @@ describe('company cards on hover', () => {
     const a = (href: string) => Object.assign(document.createElement('a'), { href }) && (() => { const x = document.createElement('a'); x.setAttribute('href', href); return x; })();
     expect(['/stocks/nvda/', '/stocks/brk.b/#quality', '/stocks/nvda/#people-ask', '/stocks/nvda/news/', '/stocks/nvda', '/earnings-calendar/'].map((h) => companyOf(a(h))))
       .toEqual(['NVDA', 'BRK.B', 'NVDA', null, null, null]);
+    // the comparisons' index (/stocks/compare/) is an address under /stocks/, no company: no card asks for «COMPARE» (growth loop, 2026-12-25)
+    expect(['/stocks/compare/', '/stocks/compare/#Technology', '/stocks/compare/nvda-vs-amd/'].map((h) => companyOf(a(h)))).toEqual([null, null, null]);
     const named = (t: string) => { const x = document.createElement('span'); x.setAttribute('data-card', t); return x; };
     expect(['MSFT', 'BRK.B', 'msft', '^GSPC', ''].map((t) => companyOf(named(t)))).toEqual(['MSFT', 'BRK.B', null, null, null]);
     expect(CARD_TARGET).toBe('a[href], [data-card]');

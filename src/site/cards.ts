@@ -19,7 +19,9 @@ export function companyOf(el: Element | null): string | null {
   const named = el?.getAttribute('data-card');
   if (named != null) return TICKER.test(named) ? named : null;
   const m = /^\/stocks\/([a-z0-9.]{1,12})\/(?:#[a-z0-9-]*)?$/.exec(el?.getAttribute('href') ?? '');
-  return m ? m[1]!.toUpperCase() : null;
+  // an address that is no ticker (/stocks/compare/, the comparisons' index) is no company
+  const t = m?.[1]!.toUpperCase();
+  return t && TICKER.test(t) ? t : null;
 }
 
 /**
