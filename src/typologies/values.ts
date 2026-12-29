@@ -150,3 +150,13 @@ export function dividendYear<T extends { date: string; meta: { amount: number } 
   if (before && last && epoch(start) - epoch(before.date) <= slack && epoch(asOf) - epoch(last.date) <= 1.5 * gap && !replaced(before, year)) year.unshift(before);
   return year;
 }
+
+/**
+ * The hour of a next report as a page may say it: a date the company confirmed has its own; an estimated one only the hour its last four reports with a known
+ * hour all had (TSMC's estimate says after the close, and it has always reported before the open: growth loop, 2026-12-29). null: only the day.
+ */
+export function nextHour(next: { meta: { time: 'bmo' | 'amc' | null; confirmed?: boolean | null } }, past: readonly { meta: { time: 'bmo' | 'amc' | null } }[]): 'bmo' | 'amc' | null {
+  if (next.meta.confirmed === true || !next.meta.time) return next.meta.time;
+  const hours = past.flatMap((r) => r.meta.time ?? []).slice(-4);
+  return hours.length > 1 && hours.every((h) => h === next.meta.time) ? next.meta.time : null;
+}

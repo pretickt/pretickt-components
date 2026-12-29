@@ -22,7 +22,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtSay } from '@pretickt/components/ds';
 import { amount, andSaid, cash, date, level, mention, money, num, pct, plainName as commonName, say, usd, type Mention, type Said } from '@pretickt/components/format';
-import { dividendYear, fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
+import { dividendYear, fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, nextHour, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 export { plainName } from '@pretickt/components/format';
 
@@ -414,7 +414,7 @@ export class PtAnswer {
     const past = items.filter((i) => i !== next && i.date <= e.asOf && (finite(i.meta.epsActual) || finite(i.meta.move) || i.meta.withheld)).slice(-REPORTS);
     let lead: Said;
     if (next) {
-      const m = next.meta, when = `${weekday(next.date)}, ${next.date.slice(0, 4)}${m.time ? `, ${SESSION[m.time]}` : ''}`;
+      const m = next.meta, hour = nextHour(next, past), when = `${weekday(next.date)}, ${next.date.slice(0, 4)}${hour ? `, ${SESSION[hour]}` : ''}`;
       const sure = m.confirmed === true ? ', a date the company has confirmed' : ', an estimated date the company has not confirmed yet';
       const eps = finite(m.epsEst) ? `EPS of ${money(m.epsEst)}` : null, rev = finite(m.revEst) ? `revenue of ${usd(m.revEst, { compact: true })}` : null;
       const expect = eps || rev ? ` Analysts expect ${eps && rev ? `${eps} on ${rev}` : eps ?? rev}.` : '';
@@ -432,7 +432,9 @@ export class PtAnswer {
       if (finite(m.revActual)) parts.push(`revenue of ${usd(m.revActual, { compact: true })}${finite(m.revEst) ? ` against ${usd(m.revEst, { compact: true })}` : ''}`);
       // the move is the session the report reached (plant reactionAt): that day's before the open (ADI's of Nov 24, 2026 read «the next
       // session»), the next one's after the close, the larger of the two when the time is unknown
-      const reached = m.time === 'bmo' ? 'that session' : m.time === 'amc' ? 'the next session' : 'after the report';
+      // a report dated on a Saturday or a Sunday (Berkshire's) reached the session after it, whatever its hour
+      const closed = [0, 6].includes(new Date(`${last.date}T00:00:00Z`).getUTCDay());
+      const reached = m.time === 'amc' || closed ? 'the next session' : m.time === 'bmo' ? 'that session' : 'after the report';
       const move = finite(m.move) ? `; the stock ${Math.abs(m.move) < 0.0005 ? 'was flat' : `${m.move > 0 ? 'rose' : 'fell'} ${level(Math.abs(m.move))}`} ${reached}` : '';
       if (parts.length) lastSaid = ` The last report, on ${date(last.date)}: ${and(parts)}${move}.`;
     }

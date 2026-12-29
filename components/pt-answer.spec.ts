@@ -253,6 +253,13 @@ describe('pt-answer', () => {
     // a report before the open moved that session, not the next (ADI, Nov 24, 2026: «fell 17.4% the next session» — it fell that day)
     const bmo = [...past.slice(0, 3), r('2026-08-27', { time: 'bmo', epsEst: 1.01, epsActual: 1.05, move: -0.174 })];
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(bmo))).toContain('; the stock fell 17.4% that session.');
+    // dated on a Saturday (Berkshire, Nov 7, 2026): the session after it, whatever its hour
+    const saturday = [...past.slice(0, 3), r('2026-08-29', { time: 'bmo', epsActual: 1.05, move: 0.008 })];
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(saturday))).toContain('rose 0.8% the next session.');
+    // an estimated date has an hour only when the last reports had it (TSMC's said after the close, and it reports before the open)
+    const estimated = (time: string) => r('2026-11-19', { time, confirmed: false });
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([...past, estimated('amc')]))).toContain('Nov 19, 2026, after the close, an estimated date');
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([...past, estimated('bmo')]))).toContain('Nov 19, 2026, an estimated date');
     // exactly 2% above is in line, whatever the division leaves in the last digit (2.04 against 2.00 is 0.02000000000000002; State Street, the review of 2026-12-22)
     const exact = [...past.slice(0, 3), r('2026-08-27', { epsEst: 2, epsActual: 2.04 })];
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(exact))).toContain('by more than 2% in 3 of its last 4 reports');
