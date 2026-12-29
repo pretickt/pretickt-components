@@ -172,6 +172,15 @@ describe('the deferred cases of the review (2026-11-08)', () => {
     expect(computePortfolio(pf({ rows: [{ t: 'CUT', n: 1, d: '2026-03-30' }] }), facts, CLOSES).holdings[0]).toMatchObject({ since: null, noSince: true });
     expect(computePortfolio(pf({ rows: [{ t: 'CUT', n: 1, d: '2026-04-01' }] }), facts, CLOSES).holdings[0]!.since).toBe(r(40 / 35 - 1, 4));
   });
+  it('purchases before and after a break: the return covers the later ones and the line says so; before a break only, the day is named; none before it, nothing', () => {
+    const facts = { ...FACTS, breaks: { CUT: '2026-04-01' } }, of = (...ds: string[]) => computePortfolio(pf({ rows: ds.map((d) => ({ t: 'CUT', n: 1, d })) }), facts, CLOSES).holdings[0]!;
+    expect(of('2026-03-03', '2026-04-01')).toMatchObject({ bought: '2026-04-01', since: r(40 / 35 - 1, 4), noSince: false, cut: '2026-04-01', partial: true });
+    expect(of('2026-03-03')).toMatchObject({ since: null, noSince: true, cut: '2026-04-01' });
+    for (const h of [of('2026-04-01'), of('2026-04-01', '2026-04-01')]) { expect(h.cut).toBeUndefined(); expect(h.partial).toBeUndefined(); }
+    // before a first close, with no break: partial, no day of a break
+    const late = computePortfolio(pf({ rows: [{ t: 'LATE', n: 1, d: '2026-03-02' }, { t: 'LATE', n: 1, d: '2026-04-01' }] }), FACTS, CLOSES).holdings[0]!;
+    expect([late.partial, late.cut]).toEqual([true, undefined]);
+  });
   it("a date whose year's file is not loaded yet is no missing close: no return yet, nothing said", () => {
     const b = computePortfolio(pf({ rows: [{ t: 'AAA', n: 1, d: '2024-05-01' }] }), FACTS, CLOSES);
     expect(b.holdings[0]).toMatchObject({ since: null, noSince: false, bought: '2024-05-01' });

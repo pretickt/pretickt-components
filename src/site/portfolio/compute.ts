@@ -58,16 +58,18 @@ export function closesNeeded(p: StoredPortfolio, oneYearFrom: string | null): st
 /**
  * A line's return since its purchase dates: shares at their own closes (what they cost on the split basis), other amounts averaged by size; `bought`
  * the earliest date read. A date whose file is still on its way leaves the line waiting (no return, nothing said); none read: no return, said.
+ * Purchases of before the break `cut` count in no return: the line says the day, and when later ones do count, that it covers only those (`partial`).
  */
-function sinceOf(lots: readonly StoredRow[], now: number | null, then: (d: string) => number | null | undefined, shares: boolean): { since: number | null; noSince: boolean; bought: string | null } {
+function sinceOf(lots: readonly StoredRow[], now: number | null, then: (d: string) => number | null | undefined, shares: boolean, cut?: string): Pick<PortfolioHolding, 'since' | 'noSince' | 'bought' | 'cut' | 'partial'> {
   const dated = lots.filter((l) => l.d != null).map((l) => ({ l, c: then(l.d!) })).sort((a, b) => (a.l.d! < b.l.d! ? -1 : 1));
   if (!dated.length) return { since: null, noSince: false, bought: null };
   if (dated.some((x) => x.c === undefined)) return { since: null, noSince: false, bought: dated[0]!.l.d };
   const read = dated.filter((x) => x.c != null && x.c > 0).map((x) => ({ n: x.l.n ?? 1, c: x.c!, d: x.l.d! }));
-  if (!read.length || now == null) return { since: null, noSince: true, bought: dated[0]!.l.d };
+  const why = cut && dated[0]!.l.d! < cut ? { cut } : {};
+  if (!read.length || now == null) return { since: null, noSince: true, bought: dated[0]!.l.d, ...why };
   const v = shares ? read.reduce((s, x) => s + x.n * now, 0) / read.reduce((s, x) => s + x.n * x.c, 0) - 1
     : read.reduce((s, x) => s + x.n * (now / x.c - 1), 0) / read.reduce((s, x) => s + x.n, 0);
-  return { since: round(v, 4), noSince: false, bought: read[0]!.d };
+  return { since: round(v, 4), noSince: false, bought: read[0]!.d, ...why, ...(dated[0]!.l.d! < read[0]!.d ? { partial: true as const } : {}) };
 }
 
 /**
@@ -108,17 +110,17 @@ export function computePortfolio(p: StoredPortfolio, input: FactsFile, closes: R
     const w = weightOf(amount), c = facts.companies[t], f = facts.funds[t];
     if (w == null || (!c && !f)) { uncovered.push({ name: t, weight: w == null ? null : round(w, 4) }); continue; }
     const now = c ? c.close : f!.close;
-    const { since, noSince, bought } = p.kind === 'portfolio' ? sinceOf(rs, now, (d) => closeOn(closes, t, d, facts.breaks?.[t]), shares) : { since: null, noSince: false, bought: null };
+    const cut = facts.breaks?.[t], bought = p.kind === 'portfolio' ? sinceOf(rs, now, (d) => closeOn(closes, t, d, cut), shares, cut) : { since: null, noSince: false, bought: null };
     if (c) {
       add(t, w);
       holdings.push({ ticker: t, name: c.name, logo: c.logo, weight: round(w, 5), ret: c.ret == null ? null : round(c.ret, 5), upside: c.upside == null ? null : round(c.upside, 4),
-        label: c.consensus ? consensusOf(c.consensus)?.label ?? null : null, close: c.close, fund: false, bought, since, noSince });
+        label: c.consensus ? consensusOf(c.consensus)?.label ?? null : null, close: c.close, fund: false, ...bought });
     } else {
       for (const [ct, fw] of f!.weights) add(ct, w * fw);
       if (f!.coverage < 1) uncovered.push({ name: `${f!.name}, ${f!.old ? 'its holdings list is out of date' : 'outside the companies we cover'}`, weight: round(w * (1 - f!.coverage), 4) });
       const own = basketTarget(f!.weights.flatMap(([ct, fw]): BasketLine[] => (facts.companies[ct] ? [{ ticker: ct, f: facts.companies[ct]!, weight: fw }] : [])), NO_VALUE_BASE);
       holdings.push({ ticker: t, name: f!.name, logo: f!.logo, weight: round(w, 5), ret: f!.ret == null ? null : round(f!.ret, 5), upside: own ? round(own.upside, 4) : null,
-        label: null, close: f!.close, fund: true, bought, since, noSince });
+        label: null, close: f!.close, fund: true, ...bought });
     }
   }
   if (p.unit === 'pct' && typed < 100) uncovered.push({ name: 'The rest of your portfolio', weight: round(1 - typed / 100, 4) });

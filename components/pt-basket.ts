@@ -1,7 +1,7 @@
 /**
  * What does the whole fund, or the whole sector, say: why it moved and who moved it, what it holds, what analysts say of its companies, how they read on the business.
  * Every figure says how much of the fund or the sector it rests on, and a fund we cover under 80% shows none of them. Facts only, never a yes or a no.
- * @version 1.3.3
+ * @version 1.4.0
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a company's link answers the click's ask with its weight, move and points
  * @evidence Romeo, 2026-11-05: «voglio creare una pagina con price target preso dalle aziende del paniere e mediato, consensus preso dalle aziende e sommato, is good to buy mediato»
  * @evidence DataForSEO round 17 (US, per month, over 87 ETFs): `{etf} holdings` 123k, market-level "why is it down" 265k, `{etf} price target` 3,550, `is {etf} a good investment` (launch/data/17-summary.json)
@@ -93,6 +93,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
               @if (f.note) {<p class="pt-note">{{ f.note }}</p>}
               @if (unlisted(); as n) {<p class="pt-note">Its {{ n === 1 ? 'smallest holding' : n + ' smallest holdings' }} without a page on pretickt {{ n === 1 ? 'is' : 'are' }} not listed.</p>}
             }
+            @if (cuts()) {<p class="pt-note">Not comparable: that day a spin-off, a large special dividend, a new listing or an error in the price record broke the price series. The price alone does not say what a holder made across it.</p>}
             <div class="pt-table-wrap">
               <table class="pt-table" [class.pt-bk-dated]="dated()">
                 <thead><tr><th>{{ sec() ? 'Company' : 'Holding' }}</th><th class="pt-num">Weight</th><th class="pt-num">Day</th><th class="pt-num">Upside</th><th class="pt-bk-lab">Consensus</th>@if (dated()) {<th class="pt-num">Since</th>}</tr></thead>
@@ -108,7 +109,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
                       <td class="pt-bk-lab">{{ h.label ?? '' }}</td>
                       @if (dated()) {
                         <td [class]="'pt-num pt-t-' + tone(p?.since ?? null)">@if (p?.noSince) {—} @else {{{ p?.since == null ? '' : pct(p!.since!) }}}
-                          @if (p?.bought; as d) {<span class="pt-bk-bought">{{ date(d) }}{{ p!.noSince ? ' · no close then' : '' }}</span>}</td>
+                          @if (p?.bought; as d) {<span class="pt-bk-bought">{{ date(d) }}{{ sinceNote(p!) }}</span>}</td>
                       }
                     </tr>
                   }
@@ -238,6 +239,9 @@ export class PtBasket {
   /** A portfolio whose lines carry a purchase date: the holdings add Bought and Since. */
   protected readonly dated = computed(() => !!this.pf()?.holdings.some((h) => h.bought != null));
   protected readonly line = (h: AnyBasket['holdings'][number]): PortfolioHolding | null => ('fund' in h ? (h as PortfolioHolding) : null);
+  protected readonly cuts = computed(() => !!this.pf()?.holdings.some((h) => h.cut));
+  /** Beside a purchase date: why there is no return, or that the return leaves the earlier purchases out. */
+  protected readonly sinceNote = (h: PortfolioHolding) => (h.partial ? ` · only purchases since ${date(h.cut ?? h.bought!)}` : !h.noSince ? '' : h.cut ? ` · not comparable before ${date(h.cut)}` : ' · no close then');
   protected readonly linesNote = computed(() => {
     const p = this.pf();
     if (!p) return '';

@@ -35,7 +35,7 @@ export const FactsFund = z.object({ name: Text, logo: z.nullable(z.string()), cl
 export const FactsSprite = z.object({ file: z.string().check(z.regex(/^\/logos\/sprite\.[0-9a-f]{8}\.webp$/)), px: z.int().check(z.positive()), cols: z.int().check(z.positive()),
   tickers: z.array(Ticker), light: z.optional(z.array(Ticker)), white: z.optional(z.array(Ticker)) });
 export const FactsFile = z.object({ v: z.literal(1), asOf: IsoDate, companies: z.record(Ticker, FactsCompany), funds: z.record(Ticker, FactsFund),
-  /** Each company's corporate break (CTVA's spin-off): a purchase before it has no return, its closes before it being on another basis. */
+  /** Each company's corporate break (a spin-off, a special dividend, a new listing): a purchase before it has no return, its closes before it being on another basis. */
   breaks: z.optional(z.record(Ticker, IsoDate)), sprite: z.optional(FactsSprite),
   /** The mega caps, the companies worth $200 billion or more, largest first, one line a company (the page's example). */
   mega: z.optional(z.array(Ticker)) });
@@ -50,10 +50,12 @@ export const ClosesFile = z.object({
 /**
  * A reader's portfolio or watchlist computed on the page from the files above (never sent anywhere): the funds' and sectors' figures on its lines,
  * a fund looked through to its covered companies. `holdings` are the reader's own lines (a fund as one line, `fund` true), each with its purchase
- * date and its return since then (split basis; `noSince` when the date has no close within a week after it); `since` the whole portfolio's, for
+ * date and its return since then (split basis; `noSince` when the date has no close within a week after it); `cut` the company's break of basis (FactsFile.breaks)
+ * when a purchase of before it has no return; `partial` when the line's return leaves earlier purchases out; `since` the whole portfolio's, for
  * dated shares only. Weights and returns are fractions.
  */
-export const PortfolioHolding = z.extend(SectorHolding, { ticker: Ticker, fund: z.boolean(), bought: z.nullable(IsoDate), since: Num, noSince: z.boolean() });
+export const PortfolioHolding = z.extend(SectorHolding, { ticker: Ticker, fund: z.boolean(), bought: z.nullable(IsoDate), since: Num, noSince: z.boolean(),
+  cut: z.optional(IsoDate), partial: z.optional(z.literal(true)) });
 export const PortfolioBasket = z.object({
   kind: z.enum(['portfolio', 'watchlist']), name: Text, asOf: IsoDate, unit: z.enum(['shares', 'pct', 'usd', 'equal']),
   value: Num, ret: Num, since: z.nullable(z.object({ from: IsoDate, ret: z.number() })),

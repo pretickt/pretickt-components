@@ -376,6 +376,19 @@ describe('pt-basket, on a portfolio computed on the page (Part B)', () => {
     expect((await pfb('holdings', demoPortfolio('watchlist'))).text()).not.toContain('Since');
   });
 
+  it('a purchase before a spin-off or a special dividend says the day and why; a line with purchases on both sides says what its return covers', async () => {
+    const b = demoPortfolio('shares'), [h0, h1] = b.holdings;
+    const r = await pfb('holdings', { ...b, holdings: [{ ...h0!, bought: '2008-03-28', since: null, noSince: true, cut: '2008-03-31' }, { ...h1!, bought: '2010-03-02', since: 0.5, noSince: false, cut: '2008-03-31', partial: true as const },
+      ...b.holdings.slice(2)] });
+    const said = [...r.el.querySelectorAll('.pt-bk-bought')].map((x) => x.textContent);
+    expect(said.slice(0, 2)).toEqual(['Mar 28, 2008 · not comparable before Mar 31, 2008', 'Mar 2, 2010 · only purchases since Mar 31, 2008']);
+    expect(r.text()).toContain('Not comparable: that day a spin-off, a large special dividend');
+    expect((await pfb('holdings', b)).text()).not.toContain('omparable');
+    // earlier purchases with no close and no break (before a listing): the first one that counts
+    const late = await pfb('holdings', { ...b, holdings: [{ ...h0!, bought: '2026-04-01', since: 0.2, noSince: false, partial: true as const }] });
+    expect(late.el.querySelector('.pt-bk-bought')!.textContent).toBe('Apr 1, 2026 · only purchases since Apr 1, 2026');
+  });
+
   it('a holding we cannot price: the line says why no figure shows, never a coverage it cannot know', async () => {
     const b = demoPortfolio('shares'), r = await pfb('analysts', { ...b, state: 'low' as const, target: null, consensus: null, pe: null, questions: null, uncovered: [{ name: 'GONE', weight: null }] });
     expect(r.text()).toContain('We cannot price GONE, so we cannot say how much of your portfolio we cover: its figures need 80%.');
