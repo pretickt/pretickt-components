@@ -50,7 +50,8 @@ const Outlook = { moves: z.optional(Moves), move: z.optional(Num), news: z.optio
 export const EventItem = z.discriminatedUnion('kind', [
   z.object({ ...Common, kind: z.literal('earnings'), meta: z.object({
     time: z.nullable(z.enum(['bmo', 'amc'])), confirmed: z.optional(z.nullable(z.boolean())), epsEst: Num, epsActual: Num, revEst: Num, revActual: Num,
-    ...Outlook, record: z.optional(z.nullable(z.object({ beats: z.int().check(z.minimum(0)), of: z.int().check(z.minimum(0)) }))) }) }),
+    /** 1.5: a reported EPS is on record and left out, because it does not compare with the estimate: a null `epsActual` here is not «not reported yet». */
+    withheld: z.optional(z.literal(true)), ...Outlook, record: z.optional(z.nullable(z.object({ beats: z.int().check(z.minimum(0)), of: z.int().check(z.minimum(0)) }))) }) }),
   z.object({ ...Common, kind: z.literal('dividend'), meta: z.object({ amount: z.number(), payDate: z.nullable(IsoDate) }) }),
   z.object({ ...Common, kind: z.literal('split'), meta: z.object({ numerator: z.number(), denominator: z.number() }) }),
   z.object({ ...Common, kind: z.literal('analyst'), meta: z.object({

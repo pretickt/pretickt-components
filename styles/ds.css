@@ -983,6 +983,9 @@
   .pt-table th { @apply border-b border-border px-3 py-2 text-left text-2xs font-semibold uppercase text-ink-soft; }
   .pt-table td { @apply border-b border-border/60 px-3 py-1.5 align-middle; }
   .pt-table tr:last-child td { @apply border-b-0; }
+  /* a row's header reads as its cells do, not as a column's */
+  .pt-bk .pt-table th[scope="row"] { @apply border-border/60 py-1.5 align-middle font-normal normal-case text-ink; font-size: inherit; line-height: inherit; }
+  .pt-bk .pt-table tr:last-child th[scope="row"] { @apply border-b-0; }
   .pt-num { @apply text-right font-mono whitespace-nowrap; }
   /* a header sits on its figures' side: pt-num over a static table's, pt-num-th over a sortable one's (its own type and width kept) */
   .pt-table th.pt-num, .pt-table th.pt-num-th { text-align: right; }

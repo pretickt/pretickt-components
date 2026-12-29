@@ -110,6 +110,9 @@ describe('pt-price-events', () => {
     expect(tips).toHaveLength(2);
     expect(tips[0]).toMatchObject({ Earnings: date(past), Status: null, 'EPS actual': '0.34' });
     expect(tips[1]).toMatchObject({ Status: 'Estimated date' });
+    // its EPS left out because it compares with nothing: it happened all the same, and the tooltip says so
+    const left = { ...base, date: past, meta: { time: 'amc' as const, confirmed: false, epsEst: null, epsActual: null, withheld: true as const } };
+    expect(unq(await html(series, { asOf: events.asOf, items: [left] }))).toMatch(/"Status":null,"EPS est\.":null,"EPS actual":"not comparable"/);
   });
   it('still draws the chart when events are missing', async () => {
     const out = await html(series, null);

@@ -256,6 +256,12 @@ describe('pt-answer', () => {
     // exactly 2% above is in line, whatever the division leaves in the last digit (2.04 against 2.00 is 0.02000000000000002; State Street, the review of 2026-12-22)
     const exact = [...past.slice(0, 3), r('2026-08-27', { epsEst: 2, epsActual: 2.04 })];
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(exact))).toContain('by more than 2% in 3 of its last 4 reports');
+    // an EPS on record and left out (`withheld`, events 1.5) is a report that happened: counted among the last ones, never the next, never «not reported»
+    const left = [...past.slice(0, 3), r('2026-08-27', { withheld: true, revActual: 46.7e9, move: -0.008 })];
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers(left))).toBe(
+      'Nvidia NVDA has not scheduled its next earnings report yet. Nvidia beat the EPS estimate by more than 2% in 3 of its last 3 reports with comparable figures, and the stock moved ±3.8% ' +
+      'on average the session after. The last report, on Aug 27, 2026: revenue of $46.7B; the stock fell 0.8% the next session.');
+    expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([...past.slice(0, 3), r(ASOF, { withheld: true, revActual: 46.7e9 })]))).toContain('has not scheduled its next earnings report yet');
     // the latest session's own report, its numbers not in yet: still the next one
     expect(await text({ topic: 'earnings-date', ticker: 'NVDA' }, answers([r(ASOF, { confirmed: true })]))).toBe(
       'Nvidia NVDA reports its next earnings on Friday, Oct 16, 2026, after the close, a date the company has confirmed.');

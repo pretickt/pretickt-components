@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.14.0
+ * @version 1.14.1
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -399,8 +399,8 @@ export class PtAnswer {
     const items = e.items.filter((i): i is Extract<EventItem, { kind: 'earnings' }> => i.kind === 'earnings' && i.ticker === t);
     if (!items.length) return say`No earnings report of ${n} is on record yet.`;
     // the latest session's own report still counts as next until its numbers are in (the page is built that evening)
-    const next = items.find((i) => i.date > e.asOf || (i.date === e.asOf && !finite(i.meta.epsActual)));
-    const past = items.filter((i) => i !== next && i.date <= e.asOf && (finite(i.meta.epsActual) || finite(i.meta.move))).slice(-REPORTS);
+    const next = items.find((i) => i.date > e.asOf || (i.date === e.asOf && !finite(i.meta.epsActual) && !i.meta.withheld));
+    const past = items.filter((i) => i !== next && i.date <= e.asOf && (finite(i.meta.epsActual) || finite(i.meta.move) || i.meta.withheld)).slice(-REPORTS);
     let lead: Said;
     if (next) {
       const m = next.meta, when = `${weekday(next.date)}, ${next.date.slice(0, 4)}${m.time ? `, ${SESSION[m.time]}` : ''}`;
@@ -412,7 +412,7 @@ export class PtAnswer {
     const rated = past.filter((i) => finite(i.meta.epsActual) && finite(i.meta.epsEst));
     const moves = past.map((i) => i.meta.move).filter(finite);
     const usual = moves.length >= MIN_MOVES ? `, and the stock moved ±${level(moves.reduce((s, m) => s + Math.abs(m), 0) / moves.length)} on average the session after` : '';
-    const record = rated.length ? ` ${short} beat the EPS estimate by more than 2% in ${rated.filter((i) => beat(i.meta.epsActual!, i.meta.epsEst!)).length} of its last ${many(rated.length, 'report')}${usual}.` : '';
+    const record = rated.length ? ` ${short} beat the EPS estimate by more than 2% in ${rated.filter((i) => beat(i.meta.epsActual!, i.meta.epsEst!)).length} of its last ${many(rated.length, 'report')}${rated.length < past.length ? ' with comparable figures' : ''}${usual}.` : '';
     const last = past.at(-1);
     let lastSaid = '';
     if (last) {

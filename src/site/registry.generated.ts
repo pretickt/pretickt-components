@@ -26,7 +26,7 @@ import { PtWhyToday } from '../../components/pt-why-today';
 
 /** Every component's version. */
 export const REGISTRY: Record<string, { version: string }> = {
-  'pt-answer': { version: '1.14.0' },
+  'pt-answer': { version: '1.14.1' },
   'pt-basket': { version: '1.3.3' },
   'pt-calendar': { version: '3.4.4' },
   'pt-company-card': { version: '1.4.2' },
@@ -39,7 +39,7 @@ export const REGISTRY: Record<string, { version: string }> = {
   'pt-metric': { version: '2.1.2' },
   'pt-movers': { version: '1.2.0' },
   'pt-news': { version: '2.4.0' },
-  'pt-price-events': { version: '2.4.4' },
+  'pt-price-events': { version: '2.4.5' },
   'pt-price-target': { version: '2.7.4' },
   'pt-quality': { version: '0.3.2' },
   'pt-screen': { version: '2.7.3' },
