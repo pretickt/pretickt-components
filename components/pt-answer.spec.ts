@@ -375,6 +375,9 @@ describe('pt-answer', () => {
     expect(await said([sp('2000-06-27', 2, 1), sp('2006-04-07', 3, 2), sp('2021-07-20', 4, 1), sp('2024-06-10', 10, 1)])).toBe(
       `Nvidia NVDA last split its stock 10-for-1 on Jun 10, 2024. No upcoming stock split is on record as of ${d}. In the last split every share became 10. ` +
       'It has split 4 times since 2000: 10-for-1 on Jun 10, 2024, 4-for-1 on Jul 20, 2021, 3-for-2 on Apr 7, 2006 and 2-for-1 on Jun 27, 2000. One share held before the first of them is 120 shares today.');
+    // shares handed out with a split, or exchanged after it: the splits are told, what one share became is not
+    const parted = [sp('1999-10-22', 2, 1), { ...sp('2007-07-02', 1, 4), meta: { numerator: 1, denominator: 4, apart: true } }, sp('2024-06-10', 10, 1)];
+    for (const o of [{}, { brief: true }]) { const s = await text({ topic: 'stock-split', ticker: 'NVDA', ...o }, answers(parted)); expect(s).toContain('It has split 3 times since 1999'); expect(s).not.toMatch(/share held/); }
     // one on record ahead, after a split and as the first
     expect(await said([sp('2024-06-10', 10, 1), sp('2026-12-01', 5, 1)])).toBe(
       `Nvidia NVDA has a 5-for-1 stock split on record for Dec 1, 2026; every share becomes 5. The record is as of ${d}. It last split 10-for-1 on Jun 10, 2024; every share became 10.`);

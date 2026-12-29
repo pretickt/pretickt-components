@@ -53,7 +53,9 @@ export const EventItem = z.discriminatedUnion('kind', [
     /** 1.5: a reported EPS is on record and left out, because it does not compare with the estimate: a null `epsActual` here is not «not reported yet». */
     withheld: z.optional(z.literal(true)), ...Outlook, record: z.optional(z.nullable(z.object({ beats: z.int().check(z.minimum(0)), of: z.int().check(z.minimum(0)) }))) }) }),
   z.object({ ...Common, kind: z.literal('dividend'), meta: z.object({ amount: z.number(), payDate: z.nullable(IsoDate) }) }),
-  z.object({ ...Common, kind: z.literal('split'), meta: z.object({ numerator: z.number(), denominator: z.number() }) }),
+  z.object({ ...Common, kind: z.literal('split'), meta: z.object({ numerator: z.number(), denominator: z.number(),
+    /** 1.6: shares of another company were handed out with it, or the shares were exchanged after it: the splits' product is not what one share of before it became. */
+    apart: z.optional(z.literal(true)) }) }),
   z.object({ ...Common, kind: z.literal('analyst'), meta: z.object({
     firm: z.string(), action: z.string(), from: z.nullable(z.string()), to: z.nullable(z.string()) }) }),
   /**
