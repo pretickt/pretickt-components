@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.14.1
+ * @version 1.15.0
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -115,6 +115,9 @@ const LISTS: Record<ScreenList, { say: (sec: string, d: string, top: Said) => Sa
     item: (r) => say`${who(r)} ${num(r.volumeRatio, 1)}×`, none: (sec, d) => `No ${sec}stock traded twice its usual volume on ${d}.` },
 };
 
+/** What a page's opening can have said already (plant hub-lead.ts `ChangeKind`; the kinds without a sentence here change nothing). */
+export type Told = 'report' | 'next' | 'dividend' | 'split' | (string & {});
+
 @Component({
   selector: 'pt-answer',
   imports: [PtSay],
@@ -139,6 +142,13 @@ export class PtAnswer {
    * null, almost always. A quarter with the business is not compared with one without it.
    */
   readonly seam = input<string | null>(null);
+  /**
+   * On a page that says more than this answer (a company's main page, growth loop, 2026-12-29), so nothing is there twice; both default to the answer whole.
+   * `told`: what the page's opening said already, left out here. `brief`: what the page's badges show (the RSI, the levels, the 52-week range) and what a
+   * sentence of the answer repeats of another (a split's ratio in words, the list of them) are left out.
+   */
+  readonly told = input<readonly Told[]>([]);
+  readonly brief = input(false);
 
   /** The company of a company topic, or null: each call below is made only for the topic that reads it (the page asked for the same). */
   private readonly of = (...topics: Topic[]) => (topics.includes(this.topic()) ? this.ticker() ?? null : null);
@@ -304,6 +314,7 @@ export class PtAnswer {
     const v = (k: string) => card?.find((m) => m.key === k)?.value ?? null, rsi = v('rsi14'), sup = v('support'), res = v('resistance');
     const away = (x: number) => `${pct(Math.abs(x)).replace('+', '')}`;
     const levels = [sup != null ? `its nearest support is ${away(sup)} below the price` : null, res != null ? (sup != null ? `its nearest resistance ${away(res)} above` : `its nearest resistance is ${away(res)} above the price`) : null].filter(Boolean).join(' and ');
+    if (this.brief()) return say`${n} closed at ${money(c)} on ${date(last.t)}, ${mas}.`;
     const tech = rsi == null ? (levels ? ` ${levels.charAt(0).toUpperCase()}${levels.slice(1)}.` : '') : ` Its 14-day RSI is ${Math.round(rsi)}${levels ? `; ${levels}` : ''}.`;
     return say`${n} closed at ${money(c)} on ${date(last.t)}, ${mas}. It is ${versus(c / hi - 1)} ${range}.${tech}`;
   }
@@ -425,6 +436,12 @@ export class PtAnswer {
       const move = finite(m.move) ? `; the stock ${Math.abs(m.move) < 0.0005 ? 'was flat' : `${m.move > 0 ? 'rose' : 'fell'} ${level(Math.abs(m.move))}`} ${reached}` : '';
       if (parts.length) lastSaid = ` The last report, on ${date(last.date)}: ${and(parts)}${move}.`;
     }
+    if (this.told().includes('report')) lastSaid = '';
+    if (next && this.told().includes('next')) {
+      const eps = finite(next.meta.epsEst) ? `EPS of ${money(next.meta.epsEst)}` : null, rev = finite(next.meta.revEst) ? `revenue of ${usd(next.meta.revEst, { compact: true })}` : null;
+      const ahead = eps || rev ? say`For the next report of ${n}, analysts expect ${eps && rev ? `${eps} on ${rev}` : eps ?? rev!}.` : null;
+      if (ahead || record || lastSaid) return ahead ? say`${ahead}${record}${lastSaid}` : say`${`${record}${lastSaid}`.trim()}`;
+    }
     return say`${lead}${record}${lastSaid}`;
   }
 
@@ -457,6 +474,7 @@ export class PtAnswer {
     const year = dividendYear(past, e.asOf), sum = year.reduce((a, i) => a + i.meta.amount, 0);
     const close = this.recent.value()?.[0]?.points.at(-1)?.c;
     const yielding = finite(close) && close > 0 ? `, a yield of ${level(sum / close)} on the last close of ${money(close)}` : '';
+    if (year.length && this.told().includes('dividend')) return say`Over the last 12 months ${n} paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.`;
     const total = year.length ? ` Over the last 12 months it paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.` : '';
     return say`${n} pays a dividend: ${amount(last.meta.amount)} a share at its latest payment, ${was}${paid(last, ' and payment on')}${change}.${coming}${total}`;
   }
@@ -484,6 +502,14 @@ export class PtAnswer {
     const history = past.length < 2 ? '' : ` It has split ${past.length} times since ${past[0]!.date.slice(0, 4)}: ${and(named)}${past.length > SPLITS_NAMED ? ' and earlier ones' : ''}.` +
       (worth > 1 ? ` One share held before the first of them is ${fig(worth)} shares today.` : '');
     const when = `${ratio(last)} on ${date(last.date)}${reverse(last) ? ', a reverse split' : ''}`;
+    if (this.brief()) {
+      const held = past.length > 1 && worth > 1 ? `; one share held before the first of them is ${fig(worth)} shares today` : '';
+      const count = past.length > 1 ? ` It has split ${past.length} times since ${past[0]!.date.slice(0, 4)}${held}.` : '';
+      if (!this.told().includes('split')) return ahead ? say`${ahead} It last split ${when}.${count}` : say`${n} last split its stock ${when}. No upcoming stock split is on record as of ${d}.${count}`;
+      // the opening told the split ahead, or the last one: here only the others
+      const others = ahead ? past : past.slice(0, -1), before = others.at(-1);
+      return before ? say`Before that ${n} split its stock ${ratio(before)} on ${date(before.date)}${reverse(before) ? ', a reverse split' : ''}.${count}` : say`No other split of ${n} is on record as of ${d}.`;
+    }
     return ahead ? say`${ahead} It last split ${when}; ${became(last)}.${history}`
       : say`${n} last split its stock ${when}. No upcoming stock split is on record as of ${d}. In the last split ${became(last)}.${history}`;
   }

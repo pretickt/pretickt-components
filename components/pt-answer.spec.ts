@@ -385,6 +385,29 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'stock-split', ticker: 'GOOGL' }, answers([sp('2022-07-18', 20, 1, googl)], googl))).toBe(
       `Alphabet GOOGL last split its stock 20-for-1 on Jul 18, 2022. No upcoming stock split is on record as of ${d}. In the last split every share became 20.`);
   });
+  it('on a page that says more (`told`, `brief`): what its opening said and its badges show is left out, and the answer alone never is empty', async () => {
+    const c = { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', industry: 'Semiconductors', logo: null }, of = (kind: string) => (date: string, meta: Record<string, unknown>) => ({ date, ticker: 'NVDA', name: c.name, logo: null, mcap: 4e12, kind, meta });
+    const answers = (items: unknown[]) => ({ 'events@1': { asOf: ASOF, items }, 'company@1': c }), said = (topic: string, items: unknown[], o: Record<string, unknown>) => text({ topic, ticker: 'NVDA', ...o }, answers(items));
+    const r = (date: string, o: Record<string, unknown>) => of('earnings')(date, { time: 'amc', confirmed: true, epsEst: null, epsActual: null, revEst: null, revActual: null, ...o });
+    const past = [r('2026-08-27', { epsEst: 1.01, epsActual: 1.05, move: -0.008 })], next = r('2026-11-05', { epsEst: 1.25, revEst: 54.6e9 }), beat = 'Nvidia beat the EPS estimate by more than 2% in 1 of its last 1 report.';
+    const last = 'The last report, on Aug 27, 2026: EPS of $1.05 against $1.01 expected; the stock fell 0.8% the next session.', ahead = 'For the next report of Nvidia NVDA, analysts expect EPS of $1.25 on revenue of $54.6B.';
+    expect(await said('earnings-date', [...past, next], { told: ['report'] })).toBe(`Nvidia NVDA reports its next earnings on Thursday, Nov 5, 2026, after the close, a date the company has confirmed. Analysts expect EPS of $1.25 on revenue of $54.6B. ${beat}`);
+    expect(await said('earnings-date', [...past, next], { told: ['next'] })).toBe(`${ahead} ${beat} ${last}`);
+    expect(await said('earnings-date', [...past, next], { told: ['next', 'report', 'move'] })).toBe(`${ahead} ${beat}`);
+    expect(await said('earnings-date', [...past, r('2026-11-05', {})], { told: ['next', 'report'] })).toBe(beat);
+    expect(await said('earnings-date', [r('2026-11-05', {})], { told: ['next'] })).toBe('Nvidia NVDA reports its next earnings on Thursday, Nov 5, 2026, after the close, a date the company has confirmed.');
+    const d = of('dividend'), paid = [d('2026-03-10', { amount: 0.01, payDate: null }), d('2026-09-10', { amount: 0.02, payDate: null })];
+    expect(await said('dividend', paid, { told: ['dividend'] })).toMatch(/^Over the last 12 months Nvidia NVDA paid \$0\.03 a share in 2 payments, a yield of [^.]+\.\d% on the last close of \$[\d.]+\.$/);
+    const sp = (date: string, numerator: number, denominator = 1) => of('split')(date, { numerator, denominator }), all = [sp('2006-04-07', 3, 2), sp('2021-07-20', 4), sp('2024-06-10', 10)];
+    const count = 'It has split 3 times since 2006; one share held before the first of them is 60 shares today.';
+    expect(await said('stock-split', all, { brief: true })).toBe(`Nvidia NVDA last split its stock 10-for-1 on Jun 10, 2024. No upcoming stock split is on record as of Oct 16, 2026. ${count}`);
+    expect(await said('stock-split', all, { brief: true, told: ['split'] })).toBe(`Before that Nvidia NVDA split its stock 4-for-1 on Jul 20, 2021. ${count}`);
+    expect(await said('stock-split', [...all, sp('2026-12-01', 5)], { brief: true, told: ['split'] })).toBe(`Before that Nvidia NVDA split its stock 10-for-1 on Jun 10, 2024. ${count}`);
+    expect(await said('stock-split', all.slice(-1), { brief: true, told: ['split'] })).toBe('No other split of Nvidia NVDA is on record as of Oct 16, 2026.');
+    const points = Array.from({ length: 252 }, (_, i) => ({ t: new Date(Date.UTC(2025, 9, 16 + i)).toISOString().slice(0, 10), o: 100, h: 100, l: 100, c: 100, v: 1 }));
+    expect(await text({ topic: 'technicals', ticker: 'NVDA', brief: true }, { 'price-series@1': [{ ticker: 'NVDA', points }], 'company@1': c,
+      'metric@1': [{ key: 'rsi14', value: 47 }, { key: 'support', value: -0.02 }] })).toMatch(/^Nvidia NVDA closed at \$100\.00 on [^.]+ 200-day moving average of \$100\.00 and [^.]+ 50-day moving average of \$100\.00\.$/);
+  });
   it('the dividend answer asks for five years of its dividends, the next 120 days and the header\'s own price call; the split answer for every split on record', async () => {
     const d = await render(PtAnswer, { topic: 'dividend', ticker: 'NVDA' });
     expect(Object.keys(d.record).sort()).toEqual(['company@1|{"ticker":"NVDA"}',
