@@ -26,6 +26,11 @@ export type PoolEpisode = TechEpisode & { p: (number | null)[] };
 type CardOut = Omit<TechCard, 'states'> & { states: StateOut[] };
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+/**
+ * Today's distances, which a card prints with one decimal: kept finer than r4, or they are rounded twice (Apple, Dec 28, 2026: 10.045% above its 200-day
+ * average, stored 0.1005 and printed 10.1% under an answer that said 10.0%; 27 of 110 pages had such a pair).
+ */
+const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 /** A price or an indicator for a chart: two decimals, three under 10. */
 const px = (v: number | null | undefined): number | null => (v == null || !Number.isFinite(v) ? null : Math.round(v * (Math.abs(v) < 10 ? 1000 : 100)) / (Math.abs(v) < 10 ? 1000 : 100));
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return r4(s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2); };
@@ -160,7 +165,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const states = [state(kind, 'near', near, 0, true, level, kind)];
     const turns = (lv?.turns ?? []).flatMap((p) => { if (srAt + p.i < ws) return []; const t = onChart(dates[srAt + p.i]!, W); return t ? [{ t, k: p.kind === 'low' ? 'turnUp' : 'turnDown', v: px(p.price)! }] : []; });
     cards.push({ key: kind, state: !lv ? 'none' : lv.near ? 'near' : 'far',
-      now: { level: lv ? px(lv.price) : null, dist: lv ? r4(lv.distPct / 100) : null, touches: lv?.touches ?? null,
+      now: { level: lv ? px(lv.price) : null, dist: lv ? r6(lv.distPct / 100) : null, touches: lv?.touches ?? null,
         // the turns by direction: a level is made of lows (the price turned up) and highs (it turned down), often both — the count alone said
         // «turned up there 10 times» for MSFT's support of 7 up and 3 down (fact-check of the stock-charts article, 2026-11-25)
         up: lv?.turns ? lv.turns.filter((p) => p.kind === 'low').length : null, down: lv?.turns ? lv.turns.filter((p) => p.kind === 'high').length : null,
@@ -175,7 +180,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const v = firstDefined(ma[200]), st = last < m200 ? 'below' : 'above';
     const states = [state('ma200', 'below', all.map((i) => ma[200][i] != null && C(i) < ma[200][i]!), v, st === 'below'),
       state('ma200', 'above', all.map((i) => ma[200][i] != null && C(i) > ma[200][i]!), v, st === 'above')];
-    cards.push({ key: 'ma200', state: st, now: { ma: px(m200), dist: r4(last / m200 - 1) },
+    cards.push({ key: 'ma200', state: st, now: { ma: px(m200), dist: r6(last / m200 - 1) },
       chart: { range: 'weekly', from: 0, lines: [line('ma200', ma[200], W)], levels: [], marks: marks(states, W, 0, ['below', 'above']), pane: null }, states });
     const diff: A = all.map((i) => (ma[50][i] != null && ma[200][i] != null ? ma[50][i]! - ma[200][i]! : null));
     const cs = m50 > m200 ? 'golden' : 'death', flip = lastWhere(diff, (d) => d != null && (d > 0) !== (cs === 'golden'));
@@ -192,7 +197,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const st = below ? 'belowAll' : above ? 'aboveAll' : 'mixed';
     const states = [state('mas', 'belowAll', all.map((i) => ma[100][i] != null && C(i) < ma[20][i]! && C(i) < ma[50][i]! && C(i) < ma[100][i]!), v, st !== 'aboveAll'),
       state('mas', 'aboveAll', all.map((i) => ma[100][i] != null && C(i) > ma[20][i]! && C(i) > ma[50][i]! && C(i) > ma[100][i]!), v, st !== 'belowAll')];
-    cards.push({ key: 'mas', state: st, now: { ma20: px(m20), ma50: px(m50), ma100: px(m100), d20: r4(last / m20 - 1), d50: r4(last / m50 - 1), d100: r4(last / m100 - 1) },
+    cards.push({ key: 'mas', state: st, now: { ma20: px(m20), ma50: px(m50), ma100: px(m100), d20: r6(last / m20 - 1), d50: r6(last / m50 - 1), d100: r6(last / m100 - 1) },
       chart: { range: 'daily', from: 126, lines: [line('ma20', ma[20], D, 126), line('ma50', ma[50], D, 126), line('ma100', ma[100], D, 126)], levels: [], marks: marks(states, D, 126), pane: null }, states });
   }
 
@@ -223,7 +228,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const st = dist <= -0.4 ? 'off40' : dist <= -0.3 ? 'off30' : dist <= -0.2 ? 'off20' : dist <= -0.1 ? 'off10' : 'near';
     const shownKey = st === 'near' ? 'off10' : st;
     const states = ([40, 30, 20, 10] as const).map((d) => state('high', `off${d}`, all.map((i) => hi52[i] != null && C(i) / hi52[i]! - 1 <= -d / 100), v, shownKey === `off${d}`));
-    cards.push({ key: 'high', state: st, now: { high: px(h52), dist: r4(dist) },
+    cards.push({ key: 'high', state: st, now: { high: px(h52), dist: r6(dist) },
       chart: { range: 'weekly', from: 0, lines: [line('high52', hi52, W)], levels: [], marks: marks(states, W, 0), pane: null }, states });
   }
 

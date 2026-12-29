@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rsi, smaLast, supportResistance } from '../indicators';
 import { needKey } from '../api';
+import { level } from '../ds/format';
 import { getTypology } from './index';
 import { demoSeries, technicalsDemo, TechnicalsPayload } from './technicals';
 import { computeTechnicals, episodesOf, medianPath, outcome, summarize, TECH, TECH_CARDS, TECH_STATES } from './technicals-math';
@@ -57,6 +58,20 @@ describe('technicals@1: a stock\'s technical cards and what happened the other t
     expect(card('support').now['level'] ?? null).toBe(sr.supports[0] ? card('support').now['level'] : null);
     expect(card('support').state).toBe(sr.supports[0] ? (sr.supports[0].near ? 'near' : 'far') : 'none');
     expect(card('ma200').now['ma']).toBeCloseTo(smaLast(s.closes, 200)!, 1);
+  });
+
+  it('a distance is not rounded twice: 10.045% above the 200-day average prints 10.0%, as the page\'s answer does, not 10.1%', () => {
+    const { s, spy } = demoSeries('NVDA'), closes = [...s.closes];
+    // the last close that sits 10.045% above an average it is part of: x = 1.10045 * (rest + x) / 200
+    const rest = closes.slice(-200, -1).reduce((a, x) => a + x, 0), k = 1.10045 / 200;
+    closes[closes.length - 1] = (k * rest) / (1 - k);
+    const r = computeTechnicals({ ...s, closes }, { asOf: s.dates.at(-1)!, spy })!;
+    const now = (key: string) => r.payload.cards.find((c) => c.key === key)!.now, last = closes.at(-1)!;
+    expect(level(now('ma200')['dist'])).toBe('10.0%');
+    for (const [key, got, exact] of [['ma200', 'dist', last / smaLast(closes, 200)! - 1], ['mas', 'd20', last / smaLast(closes, 20)! - 1], ['mas', 'd50', last / smaLast(closes, 50)! - 1],
+      ['mas', 'd100', last / smaLast(closes, 100)! - 1]] as const) expect(now(key)[got], `${key} ${got}`).toBeCloseTo(exact, 6);
+    const sr = supportResistance(closes.slice(-504));
+    if (sr.supports[0]) expect(now('support')['dist']).toBeCloseTo(sr.supports[0].distPct / 100, 6);
   });
 
   it('a level\'s turns by direction add up to its count (fact-check 2026-11-25: MSFT\'s 10 were 7 up and 3 down)', () => {
