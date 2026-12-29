@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.13.3
+ * @version 1.14.0
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -462,9 +462,9 @@ export class PtAnswer {
   }
 
   /**
-   * The company's stock splits. The question people type first («will nucor stock split», Search Console, 2026-12-25): whether a split is on record ahead, then the data's date, in the words of
-   * the page's own «Will <Name> split its stock?» (the platform's generate/splits.ts); then the last one. The answer is the page's search snippet too:
-   * a ";" before what a share became lets a long name end at the date.
+   * The company's stock splits. A split on record ahead is the news: it comes first. With none ahead, the last split first (most readers look for the history, 2026-12-29),
+   * then that none is upcoming, with the data's date («will nucor stock split», Search Console, 2026-12-25), then every one. The answer is the page's search
+   * snippet too, and both halves fit it: what a share became comes after them.
    */
   private splitAnswer(): Said | null {
     const e = this.splits.value(), t = this.ticker();
@@ -477,14 +477,15 @@ export class PtAnswer {
     const past = all.filter((i) => i.date <= e.asOf), next = all.find((i) => i.date > e.asOf), last = past.at(-1), d = date(e.asOf);
     if (!last && !next) return say`No stock split of ${n} is on record, past or upcoming, as of ${d}.`;
     const reverse = (i: Split) => i.meta.numerator < i.meta.denominator;
-    const ahead = next ? say`${n} has ${an(ratio(next))} ${reverse(next) ? 'reverse' : 'stock'} split on record for ${date(next.date)}; ${became(next, true)}. The record is as of ${d}.`
-      : say`No upcoming stock split of ${n} is on record as of ${d}.`;
-    if (!last) return say`${ahead} It is its first split on record.`;
+    const ahead = next ? say`${n} has ${an(ratio(next))} ${reverse(next) ? 'reverse' : 'stock'} split on record for ${date(next.date)}; ${became(next, true)}. The record is as of ${d}.` : null;
+    if (!last) return say`${ahead!} It is its first split on record.`;
     const named = [...past].reverse().slice(0, SPLITS_NAMED).map((i) => `${ratio(i)} on ${date(i.date)}`);
     const worth = past.reduce((a, i) => a * (i.meta.numerator / i.meta.denominator), 1);
     const history = past.length < 2 ? '' : ` It has split ${past.length} times since ${past[0]!.date.slice(0, 4)}: ${and(named)}${past.length > SPLITS_NAMED ? ' and earlier ones' : ''}.` +
       (worth > 1 ? ` One share held before the first of them is ${fig(worth)} shares today.` : '');
-    return say`${ahead} It last split ${ratio(last)} on ${date(last.date)}${reverse(last) ? ', a reverse split' : ''}; ${became(last)}.${history}`;
+    const when = `${ratio(last)} on ${date(last.date)}${reverse(last) ? ', a reverse split' : ''}`;
+    return ahead ? say`${ahead} It last split ${when}; ${became(last)}.${history}`
+      : say`${n} last split its stock ${when}. No upcoming stock split is on record as of ${d}. In the last split ${became(last)}.${history}`;
   }
 
   /** The earnings of a week, or of one day: the calendar's five sessions, the day's reports by their time. */
