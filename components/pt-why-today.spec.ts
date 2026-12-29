@@ -26,6 +26,14 @@ describe('pt-why-today', () => {
     // the sector page's «Technology −1.7%» weighs companies by value; this is the average company's move, and the note says so (www, 2026-11-15)
     expect(out).toContain('Average Technology stock = the equal-weight average of the tracked companies in the sector.');
   });
+  it('`note` off (a company\'s main page): no definition under the bars, whose rows name the market and the sector; everything else as before', async () => {
+    const at = async (note: boolean) => (await render(PtWhyToday, { ticker: 'NVDA', note }, withData({ 'move-breakdown@1': base() }))).el;
+    const off = await at(false), on = await at(true);
+    expect(off.querySelector('.pt-note')).toBeNull();
+    expect(off.textContent).toContain('Market (SPY)');
+    on.querySelector('.pt-note')!.remove();
+    expect(off.textContent!.replace(/\s+/g, ' ').trim()).toBe(on.textContent!.replace(/\s+/g, ' ').trim());
+  });
   it('no parts to add up: no «vs market», no «specific» (Romeo, 2026-11-17: «è ancora confusionario»)', async () => {
     const out = await text(AAPL);
     for (const s of ['vs market', 'specific', 'Most of the move', 'total']) expect(out).not.toContain(s);

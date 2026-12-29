@@ -1,7 +1,7 @@
 /**
  * Why did this stock move today: the whole market, its sector, or something specific to the company? While the market is open, today's
  * move so far (prices 15 minutes late), the news since the last close and the results just reported.
- * @version 2.4.1
+ * @version 2.5.0
  * @evidence DataForSEO: "why is <ticker> stock down today" family (launch/data/08c-serp-why-is-stock-down-today.json, 10a-why-moving-ticker.json)
  * @evidence beta: news spike detector (market-relative story spikes, validated 1.92x abnormal move)
  */
@@ -71,7 +71,7 @@ const when = (m: MoveBreakdown) =>
           </ul>
         }
         @if (today()) {<p class="pt-note"><pt-say [parts]="before()" /></p>}
-        <p class="pt-note">Market = SPY.@if (move.value()?.sectorName; as s) { Average {{ s }} stock = the equal-weight average of the tracked companies in the sector.}@if (today(); as t) { Prices {{ t.d.delayMin }} minutes delayed.}</p>
+        @if (note() || today()) {<p class="pt-note">@if (note()) {Market = SPY.}@if (note() && move.value()?.sectorName; as s) { Average {{ s }} stock = the equal-weight average of the tracked companies in the sector.}@if (today(); as t) { Prices {{ t.d.delayMin }} minutes delayed.}</p>}
       </section>
     }`,
 })
@@ -80,6 +80,8 @@ export class PtWhyToday {
   private readonly live = inject(PtLive);
   readonly ticker = input.required<string>();
   readonly window = input<Window>('1d');
+  /** How the market and the sector are measured, under the bars: off on a company's main page, where the rows name them and the tab explains them. */
+  readonly note = input(true);
 
   protected readonly win = linkedSignal(() => this.window());
   protected readonly move = this.pt.moveBreakdown(() => ({ ticker: this.ticker(), window: this.win() }));

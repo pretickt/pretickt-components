@@ -43,10 +43,10 @@ export const REGISTRY: Record<string, { version: string }> = {
   'pt-price-target': { version: '2.7.4' },
   'pt-quality': { version: '0.3.2' },
   'pt-screen': { version: '2.7.3' },
-  'pt-stats': { version: '1.2.8' },
+  'pt-stats': { version: '1.2.9' },
   'pt-technicals': { version: '1.2.2' },
   'pt-value': { version: '1.2.1' },
-  'pt-why-today': { version: '2.4.1' },
+  'pt-why-today': { version: '2.5.0' },
 };
 
 /**
@@ -80,7 +80,7 @@ export const REGISTRY: Record<string, { version: string }> = {
       @case ('pt-stats') { @defer (hydrate on viewport) {<pt-stats [ticker]="$any(p()).ticker" [dividendGap]="$any(p()).dividendGap ?? null" />} }
       @case ('pt-technicals') { @defer (hydrate on viewport) {<pt-technicals [ticker]="$any(p()).ticker" [card]="$any(p()).card ?? 'rsi'" />} }
       @case ('pt-value') { @defer (hydrate on viewport) {<pt-value [ticker]="$any(p()).ticker" [compact]="$any(p()).compact ?? false" />} }
-      @case ('pt-why-today') { @defer (hydrate on viewport) {<pt-why-today [ticker]="$any(p()).ticker" [window]="$any(p()).window ?? '1d'" />} }
+      @case ('pt-why-today') { @defer (hydrate on viewport) {<pt-why-today [ticker]="$any(p()).ticker" [window]="$any(p()).window ?? '1d'" [note]="$any(p()).note ?? true" />} }
     }
     <div class="pt-island-foot"><button type="button" class="pt-share" data-share aria-haspopup="dialog"><svg class="pt-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M12 1.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM4 6a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 10.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM5.75 7l4.5 -2.5M5.75 9l4.5 2.5"/></svg>Share</button>@if (a(); as alert) {<button type="button" class="pt-alert-bell" [attr.data-alert]="alert" aria-haspopup="dialog" aria-label="Create an alert"><svg class="pt-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5a4 4 0 0 1 8 0c0 2.6.8 4 1.5 4.75h-11C3.2 10.5 4 9.1 4 6.5zM6.5 13.5a1.6 1.6 0 0 0 3 0"/></svg>Alert</button>}</div>`,
 })

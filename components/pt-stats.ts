@@ -1,7 +1,7 @@
 /**
  * What has this stock done? Its last five years in four rows, the same for every stock: how much it moves, its years against the S&P 500,
  * its falls and rises beyond its own threshold side by side, how often it went up. Facts and counts, each with its window; never a forecast.
- * @version 1.2.8
+ * @version 1.2.9
  * @evidence DataForSEO round 18 (US, 2026-11-14): "nvidia stock price history" 2,900 a month, "will nvidia stock go up" 1,900, "nvidia stock performance" 1,900, "<company> all time high" (Apple 850), "<company> beta" (Nvidia 720)
  * @evidence Romeo, 2026-11-14: «più che precisione, parlerei di statistiche»; «affianca stats rally oltre a drawdown»
  */
@@ -125,7 +125,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
     @else if (s) {
       <section class="pt-stats">
         <div class="pt-stats-row">
-          <h3>How much does {{ name() }} stock move?</h3>
+          <h2>How much does {{ name() }} stock move?</h2>
           <div class="pt-stats-tiles">
             <div class="pt-stats-tile"><span class="pt-stats-k">±{{ pct(s.typicalDay).replace('+', '') }}</span><span>on a typical day</span>
               @if (s.spy) {<span class="pt-meta">S&amp;P 500 ±{{ pct(s.spy.typicalDay).replace('+', '') }}{{ spyFive() }}</span>}</div>
@@ -147,7 +147,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
         </div>
 
         <div class="pt-stats-row">
-          <h3>{{ name() }} stock performance by year</h3>
+          <h2>{{ name() }} stock performance by year</h2>
           <svg class="pt-chart-svg" [attr.viewBox]="'0 0 ' + YW + ' ' + YH" role="img" [attr.aria-label]="name() + ' and the S&P 500, change by calendar year' + withDividends()">
             <line class="pt-grid" x1="0" [attr.x2]="YW" [attr.y1]="years().zero" [attr.y2]="years().zero" />
             @for (b of years().bars; track b.year) {
@@ -168,7 +168,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
         </div>
 
         <div class="pt-stats-row">
-          <h3>Falls and rises of {{ th() }} or more</h3>
+          <h2>Falls and rises of {{ th() }} or more</h2>
           <p>{{ countLine() }} Today {{ name() }} is {{ fromHigh() }} {{ highLabel() }} {{ money(s.high.close) }} ({{ date(s.high.date) }}) and
             {{ fromLow() }} its 52-week low close of {{ money(s.low52.close) }} ({{ date(s.low52.date) }}).</p>
           @if (chart(); as c) {
@@ -189,7 +189,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
           <div class="pt-stats-twin">
             @for (side of twins(); track side.kind) {
               <div [class]="'pt-stats-' + side.kind + 's'">
-                <h4>{{ side.title }}</h4>
+                <h3>{{ side.title }}</h3>
                 @if (side.n) {
                   <dl>
                     <dt>How many</dt><dd>{{ side.n }}</dd>
@@ -205,7 +205,7 @@ export function swingChart(s: Pick<Stats, 'path' | 'swings' | 'deepestFall' | 'l
         </div>
 
         <div class="pt-stats-row">
-          <h3>Will {{ name() }} stock go up?</h3>
+          <h2>Will {{ name() }} stock go up?</h2>
           <p>{{ Window() }} {{ name() }} closed a month higher {{ upMonths() }} times out of {{ s.months.length }}. That is the past: pretickt does not forecast its direction.</p>
           <div class="pt-stats-urow"><b>{{ name() }}</b>
             <div class="pt-stats-units" role="img" [attr.aria-label]="name() + ': ' + upMonths() + ' of ' + s.months.length + ' months up'">

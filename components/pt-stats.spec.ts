@@ -14,8 +14,10 @@ describe('pt-stats', () => {
 
   it('four rows, each a question people search, with the company\'s common name', async () => {
     const { el } = await view(base());
-    expect([...el.querySelectorAll('h3')].map((h) => h.textContent!.trim())).toEqual([
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent!.trim())).toEqual([
       'How much does Nvidia stock move?', 'Nvidia stock performance by year', 'Falls and rises of 30% or more', 'Will Nvidia stock go up?']);
+    // under the page's h1 with no level skipped: the two columns are the third row's own (h1 → h3 until 2026-12-29)
+    expect([...el.querySelectorAll('h1, h2, h3, h4')].map((h) => h.tagName)).toEqual(['H2', 'H2', 'H2', 'H3', 'H3', 'H2']);
   });
 
   it('how much it moves: a typical day beside SPY\'s, big days a year, beta, a typical month', async () => {
@@ -66,7 +68,7 @@ describe('pt-stats', () => {
   it('falls and rises side by side: both cards with their counts, the threshold in the legend', async () => {
     const { el, words } = await view(base());
     const cards = [...el.querySelectorAll('.pt-stats-twin > div')];
-    expect(cards.map((c) => c.querySelector('h4')!.textContent!.trim())).toEqual(['Falls of 30% or more', 'Rises of 30% or more']);
+    expect(cards.map((c) => c.querySelector('h3')!.textContent!.trim())).toEqual(['Falls of 30% or more', 'Rises of 30% or more']);
     expect(cards.map((c) => c.querySelector('dd')!.textContent!.trim())).toEqual(['3', '3']);
     expect(words).toContain('3 falls of 30% or more in the last five years, and 3 rises of 30% or more.');
     expect(el.querySelectorAll('.pt-stats-fall')).toHaveLength(3);
@@ -244,7 +246,7 @@ describe('pt-stats', () => {
 
   it('without SPY\'s figures the comparisons go, the rows stay', async () => {
     const { el, words } = await view(base({ spy: null }));
-    expect(el.querySelectorAll('h3')).toHaveLength(4);
+    expect(el.querySelectorAll('h2')).toHaveLength(4);
     expect(words).not.toContain('S&P 500 ±');
     expect(el.querySelectorAll('.pt-stats-ytick')).toHaveLength(0);
   });

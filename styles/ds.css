@@ -1116,7 +1116,7 @@
   .pt-stats { @apply grid gap-6; }
   .pt-stats-row { @apply grid min-w-0 gap-2.5; }
   .pt-stats-row + .pt-stats-row { @apply border-t border-border pt-5; }
-  .pt-stats-row h3 { @apply m-0 text-base font-semibold; }
+  .pt-stats-row > h2 { @apply m-0 text-base font-semibold; }
   .pt-stats-row > p { @apply m-0; }
   .pt-stats-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .6rem; }
   .pt-stats-tile { @apply grid content-start gap-0.5 rounded-control border border-border bg-surface-raised px-3 py-2.5 text-sm; }
@@ -1143,9 +1143,9 @@
   .pt-stats-twin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   @media (width < 30rem) { .pt-stats-twin { grid-template-columns: minmax(0, 1fr); } }
   .pt-stats-twin > div { @apply grid content-start gap-1.5 rounded-control border border-border bg-surface-raised px-3 py-2.5; }
-  .pt-stats-twin h4 { @apply m-0 flex items-center gap-2 text-sm font-semibold; }
-  .pt-stats-twin h4::before { content: ''; @apply inline-block rounded-sm bg-neg; width: .9rem; height: 3px; }
-  .pt-stats-rises h4::before { @apply bg-pos; }
+  .pt-stats-twin h3 { @apply m-0 flex items-center gap-2 text-sm font-semibold; }
+  .pt-stats-twin h3::before { content: ''; @apply inline-block rounded-sm bg-neg; width: .9rem; height: 3px; }
+  .pt-stats-rises h3::before { @apply bg-pos; }
   .pt-stats-twin dl { @apply m-0 grid gap-x-3 gap-y-1 text-sm; grid-template-columns: auto minmax(0, 1fr); }
   .pt-stats-twin dt { @apply text-ink-soft; }
   .pt-stats-twin dd { @apply m-0 text-right font-mono tabular-nums; }
