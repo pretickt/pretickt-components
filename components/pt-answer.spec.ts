@@ -226,6 +226,9 @@ describe('pt-answer', () => {
     expect(Object.keys((await render(PtAnswer, { topic: 'earnings', start: '2026-10-22' })).record)).toEqual(Object.keys(c.record));
     expect(Object.keys((await render(PtAnswer, { topic: 'earnings-day', start: '2026-10-22' })).record)).toEqual(Object.keys(c.record));
   });
+  it('its page\'s own words (`text`) are printed as they are, and nothing is asked for', async () => {
+    expect(await text({ text: 'Cisco CSCO last reported on Nov 12, 2026.', ticker: 'CSCO' }, {})).toBe('Cisco CSCO last reported on Nov 12, 2026.');
+  });
   it('a company\'s earnings date (`earnings-date`): the next report with its time and whether it is confirmed, the estimates, its record, the usual move, the last report', async () => {
     const company = { ticker: 'NVDA', name: 'NVIDIA Corporation', sector: 'Technology', industry: 'Semiconductors', logo: null };
     const r = (date: string, o: Record<string, unknown>) => ({ date, ticker: 'NVDA', name: 'NVIDIA Corporation', logo: null, mcap: 4e12, kind: 'earnings',

@@ -149,9 +149,11 @@ export class PtAnswer {
    */
   readonly told = input<readonly Told[]>([]);
   readonly brief = input(false);
+  /** The answer in the page's own words, written by its generator from the same data (a company's main page: what changed lately): printed as it is, and nothing is asked for. */
+  readonly text = input<string | null>(null);
 
   /** The company of a company topic, or null: each call below is made only for the topic that reads it (the page asked for the same). */
-  private readonly of = (...topics: Topic[]) => (topics.includes(this.topic()) ? this.ticker() ?? null : null);
+  private readonly of = (...topics: Topic[]) => (!this.text() && topics.includes(this.topic()) ? this.ticker() ?? null : null);
   /** The company's name for the company topics: the card at the top of every company page asks for it too (the same call). */
   protected readonly company = this.pt.company(() => {
     const t = this.of('forecast', 'price-target', 'peers', 'financials', 'insiders', 'technicals', 'earnings-date', 'dividend', 'stock-split', 'history');
@@ -198,6 +200,8 @@ export class PtAnswer {
 
   /** The answer: a sentence (or two); null when the data is not available (or the placement lacks the company or month its topic needs); '' while it is on its way. */
   protected readonly sentence = computed((): Said | null => {
+    const own = this.text();
+    if (own) return say`${own}`;
     switch (this.topic()) {
       case 'forecast': case 'price-target': return this.target();
       case 'peers': return this.peerAnswer();
