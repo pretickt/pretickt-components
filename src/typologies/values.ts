@@ -129,11 +129,24 @@ const epoch = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 const daysAfter = (iso: string, n: number) => new Date(epoch(iso) + n * 86_400_000).toISOString().slice(0, 10);
 /** Two payments of one amount this many days apart are one payment the source dated twice (Bio-Techne, Aug 17 and Aug 24, 2026). */
 const REDATED_DAYS = 10;
+/** The gaps of a payer that keeps a rhythm, in days: monthly, quarterly, half-yearly, yearly; and four a year whatever their days (Carrier's quarters are 50 to 133 days apart). */
+const RHYTHMS: readonly (readonly [number, number])[] = [[25, 36], [75, 107], [165, 200], [340, 390]];
+const FOUR_A_YEAR: readonly [number, number] = [84, 98];
+/** The longest of the last five gaps over the shortest, at most, for uneven halves that come back every year (an interim and a final, 140 and 224 days apart). */
+const EVEN_GAPS = 1.75;
+/** Whether a company pays at regular times, by its last eight gaps. Vale does not (88 to 244 days): what it paid a year ago says nothing about the days ahead. */
+function regular(past: readonly { date: string }[]): boolean {
+  const last = past.slice(-9), gaps = last.slice(1).map((i, k) => (epoch(i.date) - epoch(last[k]!.date)) / 86_400_000);
+  if (!gaps.length) return false;
+  const five = gaps.slice(-5), middle = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)]!, mean = gaps.reduce((a, g) => a + g, 0) / gaps.length;
+  const within = (d: number, [lo, hi]: readonly [number, number]) => d >= lo && d <= hi;
+  return RHYTHMS.some((r) => within(middle, r)) || within(mean, FOUR_A_YEAR) || Math.max(...five) <= EVEN_GAPS * Math.min(...five);
+}
 /**
  * A year of dividends, what a yield is made of (pt-answer's and the platform's stock comparisons': one rule, one figure): those of the last 365 days,
  * each payment of the year counted once. A payment just before the window still counts
  * while the one that takes its place a year later has not gone ex-dividend and the company keeps its rhythm (Apple on 2026-11-10: three
- * of its four, the fourth a day past the window; not Skyworks, silent since May), and the oldest in the window no longer counts once its
+ * of its four, the fourth a day past the window; not Skyworks, silent since May; nor Vale, which pays at no regular time: 11.0% for 4.0% on 2026-12-28), and the oldest in the window no longer counts once its
  * own a year later has (an ex-date a few days earlier this year: five quarters for four). "Takes its place": within half the company's
  * usual gap of the same day a year later, a month at most, so a yearly special a month after a regular payment is never taken for it
  * (PACCAR). The count is never a guess at the company's rhythm: the median gap read three a year for Pfizer's quarters, 77 and 105 days
@@ -147,7 +160,7 @@ export function dividendYear<T extends { date: string; meta: { amount: number } 
   const replaced = (i: T, by: readonly T[]) => by.some((j) => j !== i && Math.abs(epoch(j.date) - epoch(daysAfter(i.date, 365))) <= slack);
   while (year.length > 1 && replaced(year[0]!, year)) year.shift();
   const before = past.filter((i) => i.date <= start).at(-1), last = past.at(-1);
-  if (before && last && epoch(start) - epoch(before.date) <= slack && epoch(asOf) - epoch(last.date) <= 1.5 * gap && !replaced(before, year)) year.unshift(before);
+  if (before && last && regular(past) && epoch(start) - epoch(before.date) <= slack && epoch(asOf) - epoch(last.date) <= 1.5 * gap && !replaced(before, year)) year.unshift(before);
   return year;
 }
 

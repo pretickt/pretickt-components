@@ -313,6 +313,11 @@ describe('pt-answer', () => {
     // silent since spring: the payment a year back, just past the window, is not counted for one still to come (Skyworks, 2026-11-18)
     const silent = [d('2025-02-14', 0.7), d('2025-05-15', 0.7), d('2025-08-14', 0.71), d('2025-10-16', 0.71), d('2026-01-15', 0.71), d('2026-04-16', 0.71)];
     expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers(silent))).toContain('Over the last 12 months it paid $1.42 a share in 2 payments');
+    // no regular times: a payment just past the window is not counted for one to come (Vale, on 2026-12-28: $1.07 for $0.39); uneven quarters, four a year, are regular (Carrier)
+    const vale = [['2023-07-01', 0.388], ['2023-10-09', 0.474], ['2024-01-28', 0.5436], ['2024-06-22', 0.3713], ['2024-10-10', 0.0905], ['2025-01-06', 0.3726], ['2025-06-11', 0.3475], ['2025-10-10', 0.6783], ['2026-06-11', 0.3914]] as const;
+    expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers(vale.map(([x, a]) => d(x, a))))).toContain('Over the last 12 months it paid $0.39 a share in 1 payment,');
+    const carr = ['2024-07-20', '2024-10-25', '2024-12-20', '2025-05-02', '2025-07-21', '2025-10-29', '2026-01-20', '2026-05-02', '2026-07-21'].map((x) => d(x, 0.24));
+    expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers(carr))).toContain('Over the last 12 months it paid $0.96 a share in 4 payments');
     // a payment that at least doubled reads by its amounts
     expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers([d('2025-08-11', 0.01), ...paid.slice(1)]))).toContain('at its latest payment, with ex-dividend date Aug 10, 2026 and payment on Aug 13, 2026, up from $0.01 a year earlier.');
     // stopped: the last one long ago
