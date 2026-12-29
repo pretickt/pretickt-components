@@ -11,6 +11,7 @@ describe('readInputs (the TypeScript checker on the component file)', () => {
     expect(readInputs(program, file('pt-why-today'))).toEqual({ className: 'PtWhyToday', inputs: [
       { name: 'ticker', required: true, type: 'string', literals: [] },
       { name: 'window', required: false, type: "Window", literals: ['1d', '5d', '1m'], default: '1d' },
+      { name: 'note', required: false, type: 'boolean', literals: [], default: true },
     ] });
     const screen = readInputs(program, file('pt-screen')).inputs;
     expect(screen.map((i) => [i.name, i.required, i.default])).toEqual([['list', false, undefined], ['peersOf', false, undefined], ['limit', false, 25], ['sector', false, undefined], ['link', false, 'hub']]);
