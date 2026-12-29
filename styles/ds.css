@@ -1492,6 +1492,9 @@
   }
   /* a portfolio line's purchase date, under its return since then */
   .pt-bk-bought { display: block; font-size: .6875rem; font-weight: 400; color: var(--color-ink-soft); }
+  /* the words after it (why it has no return) wrap under the date: the column is no wider than the date alone, a phone's table with it */
+  .pt-bk-bought:has(.pt-bk-why) { max-width: 9rem; margin-inline-start: auto; }
+  .pt-bk-why { display: block; width: 0; min-width: 100%; white-space: normal; }
   .pt-bk-figs { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
   .pt-bk-fig { display: grid; gap: .25rem; align-content: start; min-width: 0; }
   .pt-bk-big { margin: 0; font-family: var(--font-mono, monospace); font-size: 1.125rem; font-weight: 600; color: var(--color-ink); }
