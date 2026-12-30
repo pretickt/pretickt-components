@@ -164,6 +164,50 @@ export function dividendYear<T extends { date: string; meta: { amount: number } 
   return year;
 }
 
+/** What a payer's rhythms are called, by their middle gap in days (the ranges of RHYTHMS, without the holes between them). */
+const EVERY: readonly (readonly [number, string])[] = [[55, 'every month'], [135, 'every quarter'], [270, 'twice a year'], [500, 'once a year']];
+/** The parts of a payment that a change of rhythm leaves (a quarter's in three months, a half's in two quarters, a year's in two, four or twelve). */
+const PARTS: Record<string, readonly number[]> = { 'every quarter': [3], 'twice a year': [2, 6], 'once a year': [2, 4, 12] };
+/** Two payments this near in size are the same dividend; a gap under this part of the usual one is not the usual rhythm. */
+const SAME_SIZE = 0.15, SHORT_GAP = 0.6;
+const middleOf = (v: readonly number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
+type Paid = { date: string; meta: { amount: number } };
+export type DividendChange<T> =
+  /** like with like: the regular payment and the one of the same time a year before; `extra`: the latest one, when it came outside the rhythm */
+  | { kind: 'payment'; now: T; before: T; extra: T | null }
+  /** it pays at another rhythm than a year before: only a year's sum compares */
+  | { kind: 'rhythm'; now: string; was: string }
+  /** no two payments compare: it pays at no regular time, or its rhythm may have just changed */
+  | { kind: 'none' };
+/**
+ * What the latest payment may be compared with a year earlier (growth loop, 2026-12-30: UDR went from a payment a quarter to one a month and its page
+ * said «down 66.3%»; Costco's special of $30.00 was «up from $1.30»). `past`: gone ex-dividend, oldest first. null: nothing a year before.
+ */
+export function dividendChange<T extends Paid>(past: readonly T[]): DividendChange<T> | null {
+  const last = past.at(-1), prev = past.at(-2);
+  if (!last) return null;
+  const then = epoch(last.date) - 365 * 86_400_000, off = (i: Paid) => Math.abs(epoch(i.date) - then);
+  const slot = (day: Paid, among: readonly T[]) => among.filter((i) => off(i) <= 45 * 86_400_000 && i.date < day.date);
+  if (!slot(last, past).length || !prev) return null;
+  const gap = (a: Paid, b: Paid) => (epoch(b.date) - epoch(a.date)) / 86_400_000, like = (a: number, b: number) => Math.abs(a / b - 1) <= SAME_SIZE;
+  const near = [...slot(last, past)].sort((a, b) => off(a) - off(b)), at = past.indexOf(near[0]!), old = past.slice(Math.max(0, at - 4), at + 1);
+  const gaps = (l: readonly T[]) => l.slice(1).map((i, k) => gap(l[k]!, i)), was = old.length > 2 ? middleOf(gaps(old)) : middleOf(gaps(past.slice(at))), name = (g: number) => EVERY.find(([to]) => g < to)?.[1] ?? null;
+  const step = gap(prev, last), usual = middleOf(past.slice(-6, -1).map((i) => i.meta.amount)), rhythm = name(was);
+  const short = step < SHORT_GAP * was, alike = like(last.meta.amount, prev.meta.amount), kept = RHYTHMS.some(([lo, hi]) => step >= lo && step <= hi);
+  if (short && alike && kept && rhythm && name(step) !== rhythm && regular(past.slice(0, at + 1))) return { kind: 'rhythm', now: name(step)!, was: rhythm };
+  // one payment in two instalments (Petrobras, 14 days apart), or payments skipped in between (ZIM)
+  if ((short && alike) || step * SHORT_GAP > was || !regular(past)) return { kind: 'none' };
+  // an extra beside the regular one: the one of the two that is not of the usual size
+  const extra = short && Math.abs(Math.log(last.meta.amount / usual)) > Math.abs(Math.log(prev.meta.amount / usual)) ? last : null;
+  const now = extra ? prev : last;
+  // the first payment after a change of rhythm looks like a cut to a third: the next one tells
+  if (!extra && rhythm && PARTS[rhythm]?.some((k) => Math.abs((now.meta.amount * k) / prev.meta.amount - 1) < 0.005)) return { kind: 'none' };
+  const back = epoch(now.date) - 365 * 86_400_000, away = (i: Paid) => Math.abs(epoch(i.date) - back), year = middleOf(old.map((i) => i.meta.amount));
+  const same = past.filter((i) => i.date < now.date && away(i) <= 45 * 86_400_000).sort((a, b) => away(a) - away(b));
+  const before = same.find((i) => i.meta.amount <= 1.5 * year && i.meta.amount >= 0.5 * year) ?? same[0];
+  return before && before.meta.amount > 0 ? { kind: 'payment', now, before, extra } : null;
+}
+
 /**
  * The hour of a next report as a page may say it: a date the company confirmed has its own; an estimated one only the hour its last four reports with a known
  * hour all had (TSMC's estimate says after the close, and it has always reported before the open: growth loop, 2026-12-29). null: only the day.
