@@ -148,6 +148,8 @@
   /* the home's session, between the lede and the links (home-opening.ts): close to the sentence above it, its heading close to its text */
   .pt-opening { @apply mt-5; }
   .pt-opening .pt-section-title { @apply mb-0; }
+  /* a company whose name is its ticker (Uber, AMD) has no ticker beside it to look like a link */
+  .pt-opening .pt-mention-n:last-child { @apply font-semibold text-primary; }
 
   /* states */
   .pt-na { @apply rounded-control border border-dashed border-border px-3 py-4 text-center text-sm text-ink-soft; }
