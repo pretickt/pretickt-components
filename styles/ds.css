@@ -149,7 +149,11 @@
   .pt-opening { @apply mt-5; }
   .pt-opening .pt-section-title { @apply mb-0; }
   /* a company whose name is its ticker (Uber, AMD) has no ticker beside it to look like a link */
-  .pt-opening .pt-mention-n:last-child { @apply font-semibold text-primary; }
+  .pt-opening .pt-mention-n:last-child, .pt-recap .pt-mention-n:last-child { @apply font-semibold text-primary; }
+  /* the page of the whole session (market-recap.ts): a table apart from the sentence above it, its links as links, a day never on two lines */
+  .pt-recap .pt-bk { @apply mt-3; }
+  .pt-recap .pt-table a { @apply text-primary no-underline hover:underline; }
+  .pt-recap .pt-day { @apply whitespace-nowrap; }
 
   /* states */
   .pt-na { @apply rounded-control border border-dashed border-border px-3 py-4 text-center text-sm text-ink-soft; }
