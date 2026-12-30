@@ -164,6 +164,19 @@ export function dividendYear<T extends { date: string; meta: { amount: number } 
   return year;
 }
 
+/** A payer silent for this many of its usual gaps, with nothing declared, is not paying as it did. */
+const SILENT = 1.6;
+/**
+ * Whether a payer that kept a rhythm has let it pass: no ex-dividend date for 1.6 of its usual gaps and none declared (UWM and Skyworks, silent since June and May 2026:
+ * their pages said «pays a dividend» and a yield of 19.6%, growth loop 2026-12-30). `all`: its payments, those ahead included, oldest first.
+ */
+export function dividendSilent(all: readonly { date: string }[], asOf: string): boolean {
+  const last = all.at(-1);
+  if (!last || last.date > asOf || all.length < 4 || !regular(all)) return false;
+  const six = all.slice(-7), gaps = six.slice(1).map((i, k) => (epoch(i.date) - epoch(six[k]!.date)) / 86_400_000);
+  return (epoch(asOf) - epoch(last.date)) / 86_400_000 > SILENT * middleOf(gaps);
+}
+
 /** What a payer's rhythms are called, by their middle gap in days (the ranges of RHYTHMS, without the holes between them). */
 const EVERY: readonly (readonly [number, string])[] = [[55, 'every month'], [135, 'every quarter'], [270, 'twice a year'], [500, 'once a year']];
 /** The parts of a payment that a change of rhythm leaves (a quarter's in three months, a half's in two quarters, a year's in two, four or twelve). */

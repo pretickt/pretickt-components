@@ -1,7 +1,7 @@
 /**
  * Why did this stock move today: the whole market, its sector, or something specific to the company? While the market is open, today's
  * move so far (prices 15 minutes late), the news since the last close and the results just reported.
- * @version 2.6.0
+ * @version 2.7.0
  * @evidence DataForSEO: "why is <ticker> stock down today" family (launch/data/08c-serp-why-is-stock-down-today.json, 10a-why-moving-ticker.json)
  * @evidence beta: news spike detector (market-relative story spikes, validated 1.92x abnormal move)
  */
@@ -108,7 +108,7 @@ export class PtWhyToday {
   /** Today's move so far, in place of the last session's while the 1D window is open (the window then reads "Today"). */
   protected readonly today = computed(() => {
     const d = this.day(), q = d?.q[this.ticker()];
-    return this.win() === '1d' && d && q ? { d, q, news: d.news[this.ticker()] ?? { n: 0, top: [] }, earned: d.earnings[this.ticker()] ?? null } : null;
+    return this.win() === '1d' && d && q ? { d, q, news: d.news[this.ticker()] ?? null, earned: d.earnings[this.ticker()] ?? null } : null;
   });
   protected readonly windows = computed(() => (this.day() ? ([['1d', 'Today'], ['5d', '5D'], ['1m', '1M']] as const) : this.WINDOWS));
 
@@ -158,7 +158,7 @@ export class PtWhyToday {
   });
   protected readonly stories = computed(() => {
     const t = this.today();
-    return t ? t.news.top.map((s) => ({ title: s.title, site: s.site, url: s.url, sentiment: null })) : (this.move.value()?.news.top ?? []);
+    return t ? (t.news?.top ?? []).map((s) => ({ title: s.title, site: s.site, url: s.url, sentiment: null })) : (this.move.value()?.news.top ?? []);
   });
   /** Under today's move: how the last session ended, which the page's other numbers still stand on. */
   protected readonly before = computed((): Said => { const m = this.move.value(), n = this.self(); return m && n ? say`On ${date(m.asOf)} ${n} ${verb(m.ret)}.` : []; });
@@ -179,9 +179,16 @@ export class PtWhyToday {
   protected readonly newsHead = computed(() => {
     const t = this.today(), m = this.move.value(), n = m?.news, usual = this.typical();
     const unusual = (ret: number) => usual != null && usual > 0 && Math.abs(ret) >= Math.max(UNUSUAL.least, UNUSUAL.times * usual);
-    if (t) return t.news.top.length ? `${t.news.n} ${t.news.n === 1 ? 'story' : 'stories'} since the close on ${date(t.d.prev)}.` : unusual(t.q.r) ? `No company news since the close on ${date(t.d.prev)}.` : '';
+    if (t) {
+      // the file holds a company only when its news was read: without it, or with results beside it, nothing is said
+      const live = t.news, close = `since the close on ${date(t.d.prev)}`;
+      if (live?.top.length) return `${live.n} ${live.n === 1 ? 'story' : 'stories'} ${close}.`;
+      return !live || t.earned || !unusual(t.q.r) ? '' : live.n ? `No company story ${close} explains the move.` : `No company news ${close}.`;
+    }
     if (!m || !n) return '';
-    if (!n.top.length) return m.window === '1d' && unusual(m.ret) ? `No company story of the day explains the move; the market (SPY) ${verb(m.marketRet)}.` : '';
+    if (!n.top.length) return m.window === '1d' && unusual(m.ret) ? `No company story since the previous close explains the move; the market (SPY) ${verb(m.marketRet)}.` : '';
+    // one day's stories are those since the previous close (move-breakdown@1), the counts those of the day
+    if (m.window === '1d' && !n.spike) return `Company stories since the previous close${n.today ? `; ${n.today} on the day${n.avg30 > 0 ? ` (30-day average ${num(n.avg30, 1)})` : ''}` : ''}.`;
     return n.spike ? `${n.today} stories, ${num(n.avg30 > 0 ? n.today / n.avg30 : 0, 1)}× the 30-day average.`
       : `${n.today} ${n.today === 1 ? 'story' : 'stories'} on the day${n.avg30 > 0 ? ` (30-day average ${num(n.avg30, 1)})` : ''}.`;
   });

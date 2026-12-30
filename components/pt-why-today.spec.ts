@@ -69,7 +69,7 @@ describe('pt-why-today', () => {
   });
   it('does not quote an average it does not have', async () => {
     const out = await html(base({ news: { today: 7, avg30: 0, spike: false, top: [{ title: 'A', site: 'R', url: 'https://x', sentiment: null }] } }));
-    expect(out).toContain('7 stories on the day.');
+    expect(out).toContain('Company stories since the previous close; 7 on the day.');
     expect(out).not.toContain('30-day average');
   });
   it('a day without a story has no line on it, but for a session unusual for the stock (www, 2026-12-28: «0 stories on the day» on 438 of 742 pages)', async () => {
@@ -80,7 +80,8 @@ describe('pt-why-today', () => {
       expect(el.querySelector('.pt-bd-news-head')).toBeNull();
       expect(el.textContent).not.toContain('stories');
     }
-    expect((await at(-0.044, 0.011)).querySelector('.pt-bd-news-head')!.textContent).toBe('No company story of the day explains the move; the market (SPY) fell 0.2%.');
+    expect((await at(-0.044, 0.011)).querySelector('.pt-bd-news-head')!.textContent).toBe('No company story since the previous close explains the move; the market (SPY) fell 0.2%.');
+    expect((await at(-0.012, 0.01, { ...quiet, top: [{ title: 'Eve', site: 'R', url: 'https://x', sentiment: null }] } as never)).querySelector('.pt-bd-news-head')!.textContent).toBe('Company stories since the previous close.');
     // stories filed, none that can be a reason (a law firm's notices): none to show, none to count
     expect((await at(-0.012, 0.01, { ...quiet, today: 3 })).textContent).not.toContain('stories');
   });
@@ -119,8 +120,12 @@ describe('pt-why-today', () => {
     });
     it('says so when there is no company news since the close, and no results', async () => {
       expect((await live({ q: LIVE.q })).html()).not.toContain('since the close'); // not judged: nothing to say
-      const out = (await render(PtWhyToday, { ticker: 'NVDA', typical: 0.02 }, withData({ 'move-breakdown@1': base() }), { browser: true, providers: liveDay({ q: LIVE.q }) })).html();
+      const out = (await render(PtWhyToday, { ticker: 'NVDA', typical: 0.02 }, withData({ 'move-breakdown@1': base() }), { browser: true, providers: liveDay({ q: LIVE.q, news: { NVDA: { n: 0, top: [] } } }) })).html();
       expect(out).toContain('No company news since the close on Sep 30, 2026.');
+      const of = async (d: object) => (await render(PtWhyToday, { ticker: 'NVDA', typical: 0.02 }, withData({ 'move-breakdown@1': base() }), { browser: true, providers: liveDay(d) })).el.querySelector('.pt-bd-news-head')?.textContent ?? '';
+      expect(await of({ q: LIVE.q })).toBe(''); // its news was not read
+      expect(await of({ q: LIVE.q, news: { NVDA: { n: 2, top: [] } } })).toBe('No company story since the close on Sep 30, 2026 explains the move.');
+      expect(await of({ q: LIVE.q, news: { NVDA: { n: 0, top: [] } }, earnings: LIVE.earnings })).toBe(''); // its results explain it
       expect(out).not.toContain('reported');
     });
     it('5D and 1M stay on the end-of-day breakdown', async () => {
