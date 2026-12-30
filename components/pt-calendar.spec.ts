@@ -344,6 +344,11 @@ describe('pt-calendar rows: what to expect from each event', () => {
       'On its last 8 decisions the market (SPY) moved ±1.2% on average, 1.8× a normal day.');
     expect(said('CPI')).toBe('The CPI report came out Wed, Oct 14: 2.9% vs 2.8% expected (previous 2.9%). The market (SPY) moved -1.2% that session, 1.8× a normal day.');
   });
+  it('minutes are more than one (growth loop, 2026-12-30: «The FOMC minutes is due»)', async () => {
+    const fomc = (date: string) => ({ date, kind: 'macro' as const, meta: { label: 'FOMC', event: 'FOMC Minutes', impact: 'High', moves: [0.01, -0.01, 0.01, 0.01] } });
+    const { rows } = await rowsOf({ asOf: '2026-10-27', items: [fomc('2026-10-28')] });
+    expect(rows[0]!.querySelector('.pt-cal-row-say')!.textContent!.trim()).toBe('The FOMC minutes are due Wed, Oct 28. On their last 4 releases the market (SPY) moved ±1.0% on average.');
+  });
   it('www\'s calendar before the platform fills the outlook: rows with the date and the estimate, nothing made up', async () => {
     const bare = { asOf: '2026-10-27', items: [{ ...MSFT, meta: { time: 'amc', confirmed: true, epsEst: 3.68, epsActual: null, revEst: null, revActual: null } },
       { date: '2026-10-28', kind: 'macro', meta: { label: 'Fed', event: 'Fed Interest Rate Decision', impact: 'High' } }] };

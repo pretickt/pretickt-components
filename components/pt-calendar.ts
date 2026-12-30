@@ -15,7 +15,7 @@
  * week (Romeo, 2026-11-11, on the earnings-today page: "le aziende di oggi per prime, non la settimana per dimensione").
  * The grid marks the reader's day, the session after the latest close: the data is the last close's and the page is read the day after
  * (Romeo, 2026-11-11: "perché evidenzia il 10 novembre se oggi è 11?"); on a day view, the day.
- * @version 3.4.4
+ * @version 3.4.5
  * @evidence DataForSEO: "earnings calendar" ~153k searches/month, SERP without AI overview (reports/Funzioni pretickt da tenere e aggiungere.md)
  * @evidence DataForSEO: "dividend calendar" in launch/data/08c-serp-dividend-calendar.json
  * @evidence DataForSEO round 14 (2026-10-31, launch/data/14-summary.json): beyond the date, "who is expected to beat earnings this week?" (AI 574), "is it better to buy before or after earnings?" (357), "fed rate decision" 40,500, "important earnings this week" 590
@@ -243,6 +243,7 @@ function macroRow(e: Macro, asOf: string, normal: number | null): Row {
   const m = e.meta, out = e.date <= asOf, u = usualMove(m.moves), n = Math.min(REPORTS, m.moves?.length ?? 0), moved = out ? m.move ?? null : null;
   const h = m.headline ?? null, f = (v: number) => figure(v, h?.unit ?? null, m.label), fed = m.label === 'Fed';
   const [title, , noun] = MACRO_NAMES[m.label] ?? [firstRelease(e), '', firstRelease(e)];
+  const many = m.label === 'FOMC'; // the minutes are due
   const vs = (actual: number) => (h?.expected == null ? '' : fed ? (actual === h.expected ? ', as expected' : `, ${f(h.expected)} expected`) : ` vs ${f(h.expected)} expected`);
   let hint = '', said: string;
   if (out) {
@@ -254,8 +255,8 @@ function macroRow(e: Macro, asOf: string, normal: number | null): Row {
     const exp = h?.expected == null ? '' : fed ? `${fedChange(h.expected, h.previous, f, true)}${h.previous != null && h.previous !== h.expected ? ` (from ${f(h.previous)})` : ''}`
       : `${f(h.expected)}${h.previous != null ? ` (previous ${f(h.previous)})` : ''}`;
     hint = !exp ? '' : fed ? `Expected: ${exp}` : `Expected ${f(h!.expected!)}${h!.previous != null ? ` · previous ${f(h!.previous)}` : ''}`;
-    said = `${noun} is due ${dayLabel(e.date)}${exp ? `: expected ${exp}` : ''}.` +
-      (u != null ? ` On its last ${n} ${fed ? 'decisions' : 'releases'} the market (SPY) moved ±${level(u)} on average${normal ? `, ${times(u / normal)} a normal day` : ''}.` : '');
+    said = `${noun} ${many ? 'are' : 'is'} due ${dayLabel(e.date)}${exp ? `: expected ${exp}` : ''}.` +
+      (u != null ? ` On ${many ? 'their' : 'its'} last ${n} ${fed ? 'decisions' : 'releases'} the market (SPY) moved ±${level(u)} on average${normal ? `, ${times(u / normal)} a normal day` : ''}.` : '');
   }
   return { key: rowKey(e), out, label: m.label, title, ticker: null, logo: null, showTicker: false, unconfirmed: false,
     cue: moved != null ? pct(moved) : u == null ? '' : `±${level(u)}`, cueTone: moved != null ? tone(moved) : 'est',
