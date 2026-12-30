@@ -2,7 +2,7 @@
  * What do this stock's technicals say today? One paragraph (support and resistance with their distances, the 50 and 200-day averages and their last cross, the RSI,
  * the 52-week high, the volume, and which of them is unusual for this stock), one chart with those levels, at most three sentences on what came after
  * its states of today or of the last month the other times — its own times against its ordinary days, from ten of them —, and the two questions whose answer is this stock's alone. Never a verdict.
- * @version 2.2.0
+ * @version 2.3.0
  * @evidence DataForSEO round 20 (US, 2026-11-17): «nvda rsi» 590, «nvda 200 day moving average» 480, «nvda technical analysis» 480, «nvda support and resistance» 390, «spy support and resistance» 480, «spy 200 day moving average» 590
  * @evidence Romeo, 2026-11-18, on www: NVDA's resistance «sembra un supporto»; all companies' median «la preferisco continua»; Bollinger «un grafico classico a bande»; MACD «deve dire cosa esprime di solito»; the after chart «più carino e che fa comprendere meglio»
  * @evidence Romeo, 2026-11-17: «una card per ogni aspetto tecnico, con insight statistici su cosa è successo in passato», «devono esserci i grafici e la pagina deve essere seo friendly»
@@ -28,17 +28,26 @@ const MONTH = 21;
 /** The most sentences on the other times. */
 const TOLD = 3;
 
-/** Each state after the ticker: "has <come within 5% under a resistance>", "<came within 5% under a resistance> on Dec 15". */
-const STATE: Record<string, [string, string]> = {
-  'rsi:below30': ['seen its RSI go under 30', 'saw its RSI go under 30'], 'rsi:above70': ['seen its RSI go over 70', 'saw its RSI go over 70'],
-  'support:near': ['come within 5% above a support', 'came within 5% above a support'], 'resistance:near': ['come within 5% under a resistance', 'came within 5% under a resistance'],
-  'ma200:below': ['fallen below its 200-day average', 'fell below its 200-day average'], 'ma200:above': ['risen above its 200-day average', 'rose above its 200-day average'],
-  'mas:belowAll': ['fallen below its 20, 50 and 100-day averages', 'fell below its 20, 50 and 100-day averages'], 'mas:aboveAll': ['risen above its 20, 50 and 100-day averages', 'rose above its 20, 50 and 100-day averages'],
-  'cross:golden': ['seen its 50-day average cross above the 200-day', 'saw its 50-day average cross above the 200-day'], 'cross:death': ['seen its 50-day average cross below the 200-day', 'saw its 50-day average cross below the 200-day'],
-  'bollinger:belowLower': ['closed below its lower Bollinger Band', 'closed below its lower Bollinger Band'], 'bollinger:aboveUpper': ['closed above its upper Bollinger Band', 'closed above its upper Bollinger Band'],
-  'macd:pos': ['seen its MACD rise above its signal line', 'saw its MACD rise above its signal line'], 'macd:neg': ['seen its MACD fall below its signal line', 'saw its MACD fall below its signal line'],
-  'high:off10': ['fallen 10% below its 52-week high', 'fell 10% below its 52-week high'], 'high:off20': ['fallen 20% below its 52-week high', 'fell 20% below its 52-week high'],
-  'high:off30': ['fallen 30% below its 52-week high', 'fell 30% below its 52-week high'], 'high:off40': ['fallen 40% below its 52-week high', 'fell 40% below its 52-week high'],
+/**
+ * Each state in three ways ({T} the ticker): true today without a recent start, begun on a day, and after "After" for the ones told short. The times counted
+ * are the days it was entered: the short form is the entry, never the being in it.
+ */
+export const STATE: Record<string, [now: string, began: string, after: string]> = {
+  'rsi:below30': ['{T}\'s RSI is under 30', '{T}\'s RSI went under 30', 'its RSI went under 30'],
+  'rsi:above70': ['{T}\'s RSI is over 70', '{T}\'s RSI went over 70', 'its RSI went over 70'],
+  'support:near': ['{T} is within 5% above a support', '{T} came within 5% above a support', 'it came within 5% above a support'],
+  'resistance:near': ['{T} is within 5% under a resistance', '{T} came within 5% under a resistance', 'it came within 5% under a resistance'],
+  'ma200:below': ['{T} is below its 200-day average', '{T} fell below its 200-day average', 'a fall below its 200-day average'],
+  'ma200:above': ['{T} is above its 200-day average', '{T} rose above its 200-day average', 'a rise above its 200-day average'],
+  'mas:belowAll': ['{T} is below its 20, 50 and 100-day averages', '{T} fell below its 20, 50 and 100-day averages', 'a fall below its 20, 50 and 100-day averages'],
+  'mas:aboveAll': ['{T} is above its 20, 50 and 100-day averages', '{T} rose above its 20, 50 and 100-day averages', 'a rise above its 20, 50 and 100-day averages'],
+  'cross:golden': ['{T}\'s 50-day average is above the 200-day', '{T}\'s 50-day average crossed above the 200-day', 'a golden cross'],
+  'cross:death': ['{T}\'s 50-day average is below the 200-day', '{T}\'s 50-day average crossed below the 200-day', 'a death cross'],
+  'bollinger:belowLower': ['{T} is below its lower Bollinger Band', '{T} closed below its lower Bollinger Band', 'a close below its lower Bollinger Band'],
+  'bollinger:aboveUpper': ['{T} is above its upper Bollinger Band', '{T} closed above its upper Bollinger Band', 'a close above its upper Bollinger Band'],
+  'macd:pos': ['{T}\'s MACD is above its signal line', '{T}\'s MACD rose above its signal line', 'its MACD rose above its signal line'],
+  'macd:neg': ['{T}\'s MACD is below its signal line', '{T}\'s MACD fell below its signal line', 'its MACD fell below its signal line'],
+  ...Object.fromEntries([10, 20, 30, 40].map((d) => [`high:off${d}`, [`{T} is ${d}% or more below its 52-week high`, `{T} fell ${d}% below its 52-week high`, `a fall to ${d}% below its 52-week high`]])),
 };
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
 const and = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
@@ -78,7 +87,7 @@ export function levelChart(d: Technicals) {
   };
 }
 
-export interface StateRow { key: string; /** The day a state that is over began; null while it is true. */ over: string | null; /** Its earlier times with a month behind them. */ own: TechSum }
+export interface StateRow { key: string; /** The day it began, within a month; null for a state of today that began before. */ on: string | null; /** Its earlier times with a month behind them. */ own: TechSum }
 /** The states of today, one an aspect at most; where today has none (an RSI between 30 and 70), the last that began within a month. */
 export function rowsOf(d: Technicals): StateRow[] {
   const month = d.daily.t.at(-1 - MONTH) ?? d.since;
@@ -86,13 +95,13 @@ export function rowsOf(d: Technicals): StateRow[] {
     const today = c.states.find((s) => s.key === c.state);
     const lately = c.states.filter((s) => (s.episodes.at(-1)?.t ?? '') > month).sort((a, b) => (a.episodes.at(-1)!.t < b.episodes.at(-1)!.t ? 1 : -1))[0];
     const s = today ?? lately, k = s && `${c.key}:${s.key}`;
-    return s && k && STATE[k] ? [{ key: k, over: today ? null : s.episodes.at(-1)!.t, own: s.earlier ?? s.stock[0] }] : [];
+    return s && k && STATE[k] ? [{ key: k, on: (s.episodes.at(-1)?.t ?? '') > month ? s.episodes.at(-1)!.t : null, own: s.earlier ?? s.stock[0] }] : [];
   });
 }
 
 /**
  * What came a month after, the other times, in sentences: the states with ten earlier times of the stock's own, the furthest from its ordinary day first (in
- * standard errors), three at most, then what such gaps are worth: the widest of several states is wide by luck alone (review of 2026-12-30: on 769 companies and funds a
+ * standard errors) and in full, two more in short, then what such gaps are worth: the widest of several states is wide by luck alone (review of 2026-12-30: on 769 companies and funds a
  * two-standard-error gap was on 8.6% of the pages, on 11.1% with random dates), so none is ever told as more than that. None without such a state, nor on a row stored
  * before the ordinary day.
  */
@@ -102,15 +111,11 @@ export function otherTimes(d: Technicals): string[] {
   const p = b.up / b.n, far = (m: TechSum) => Math.abs(m.up / m.n - p) / Math.sqrt((p * (1 - p)) / m.n || 1);
   const all = rowsOf(d).filter((r) => r.own.n >= ENOUGH).sort((x, y) => far(y.own) - far(x.own)), told = all.slice(0, TOLD);
   if (!told.length) return [];
-  const five = fiveYears(d), from = date(d.since);
-  const out = told.map((r, i) => {
-    const [has, did] = STATE[r.key]!, m = r.own, n = `${m.n} earlier times`, who = i ? 'it' : T;
-    const what = r.over ? `${who} ${did} on ${date(r.over)}, after ${n}${i ? '' : five ? ' in five years' : ` since ${from}`} with a month behind them`
-      : `${i ? '' : five ? 'in five years ' : `since ${from}, `}${who} has ${has} ${n} with a month behind them`;
-    return `${what.charAt(0).toUpperCase()}${what.slice(1)}: a month later it was higher ${m.up} of ${m.n} times (${share(m)}%)${i ? '' : `, against ${share(b)}% of its ordinary days`}${split(m)}.`;
-  });
-  out.push(all.length === 1 ? 'Across the companies we follow, a gap like this turns up about as often by luck.'
-    : `These are the widest gaps of the ${all.length} states we looked at. Across the companies we follow, gaps like these turn up about as often by luck.`);
+  const { key, on, own } = told[0]!, [now, began] = STATE[key]!;
+  const out = [`${(on ? `${began} on ${date(on)}` : now).replace('{T}', T)}. After the ${own.n} earlier times ${fiveYears(d) ? 'in five years' : `since ${date(d.since)}`} it was higher a month later ` +
+    `${times(own.up)} (${share(own)}%), against ${share(b)}% of its ordinary days${split(own)}.`,
+    ...told.slice(1).map((r) => `After ${STATE[r.key]![2]}: ${r.own.up} of ${r.own.n} (${share(r.own)}%).`)];
+  out.push(all.length === 1 ? 'A gap like this turns up about as often by luck.' : `The widest gaps of the ${all.length} states we looked at; gaps like these turn up about as often by luck.`);
   return out;
 }
 
