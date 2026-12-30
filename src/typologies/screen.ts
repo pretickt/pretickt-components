@@ -12,7 +12,7 @@ export const SCREEN_LISTS = ['biggest_losers', 'biggest_gainers', '52w_low', '52
 export type ScreenList = (typeof SCREEN_LISTS)[number];
 
 export const ScreenParams = z.object({
-  // a list may keep to one sector (sector pages); peers already share their subject's sector
+  // a list may keep to one sector (sector pages); peers are chosen by the platform, by industry and size
   scope: z.union([z.strictObject({ list: z.enum(SCREEN_LISTS), sector: z.optional(z.enum(SECTORS)) }), z.strictObject({ peersOf: Ticker })]),
   limit: intParam(1, SCREEN_MAX, 25),
 });
