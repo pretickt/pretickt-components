@@ -3,7 +3,7 @@ import { BasketConsensus, BasketHolding, BasketMoves, BasketPe, BasketQuestion, 
 import { addDays, DEMO_ASOF, DEMO_COMPANIES, demoName, IsoDate, Num, prng, round, Ticker } from './common';
 import { MetricItem, metricDemo } from './metric';
 import { VALUE_KEYS, ValueFaq, type ValueKey } from './value';
-import { SECTOR_FUNDS, SECTORS, type Sector } from './values';
+import { SECTOR_FUNDS, SECTORS } from './values';
 
 export { SECTOR_FUNDS };
 
