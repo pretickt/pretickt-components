@@ -145,6 +145,9 @@
   .pt-prose p { @apply mt-2 mb-0 max-w-3xl text-sm leading-relaxed; }
   .pt-prose ul { @apply mt-2 mb-0 max-w-3xl list-disc pl-5 text-sm leading-relaxed; }
   .pt-prose li + li { @apply mt-1; }
+  /* the home's session, between the lede and the links (home-opening.ts): close to the sentence above it, its heading close to its text */
+  .pt-opening { @apply mt-5; }
+  .pt-opening .pt-section-title { @apply mb-0; }
 
   /* states */
   .pt-na { @apply rounded-control border border-dashed border-border px-3 py-4 text-center text-sm text-ink-soft; }
