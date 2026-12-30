@@ -4,7 +4,7 @@ import { sendBeacon, startBeacon } from './beacon';
 import { attachCards, CARD_TARGET, companyOf } from './cards';
 import { attachCompanyBar } from './cobar';
 import { attachHeader } from './header';
-import { PAGE_KEY, PT_PAGE } from './model';
+import { PAGE_KEY, PT_PAGE, type PageSection } from './model';
 import { PtSlot, REGISTRY } from './registry.generated';
 import { attachShare } from './share';
 import { attachTips } from './tips';
@@ -24,7 +24,7 @@ const CARD = 'pt-company-card';
         @if (s.more; as more) {
           <div class="pt-section-head">
             @if (s.title) {<h2 class="pt-section-title">{{ s.title }}</h2>}
-            <a class="pt-section-more" [href]="more.href" [attr.aria-label]="s.title ? more.label + ': ' + s.title : null" [attr.data-short]="more.short ?? null">{{ more.label }} →</a>
+            <a class="pt-section-more" [href]="more.href" [attr.aria-label]="s.title ? head(s) + ': ' + s.title : null" [attr.data-short]="s.foot ? null : more.short ?? null">{{ head(s) }} →</a>
           </div>
         } @else if (s.title) {<h2 class="pt-section-title">{{ s.title }}</h2>}
         @if (s.strip) {
@@ -46,6 +46,8 @@ const CARD = 'pt-company-card';
 })
 export class PtPage {
   protected readonly model = inject(PT_PAGE);
+  /** The link beside a title: in a few words when the same link is under the preview in full, so the page does not say it twice. */
+  protected readonly head = (s: PageSection) => (s.foot && s.more!.short) || s.more!.label;
   protected readonly known = (c: string) => Object.hasOwn(REGISTRY, c);
 
   constructor() {

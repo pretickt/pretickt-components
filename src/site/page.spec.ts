@@ -54,9 +54,10 @@ describe('PtPage', () => {
     expect([foot.getAttribute('href'), foot.textContent]).toEqual(['/x/', 'Revenue, quarter by quarter →']);
     // after the placement, the last thing in the section
     expect(el.querySelector('#fin')!.lastElementChild!.classList).toContain('pt-section-foot');
-    // the top one carries its short text for a phone (styles: shown in place of the label below 40rem); the one under, the label alone
+    // the top one is the short text, at every width: the label once a section, under the preview (growth loop, 2026-12-30)
     const top = el.querySelector('#fin a.pt-section-more')!;
-    expect([top.getAttribute('data-short'), top.textContent, foot.getAttribute('data-short')]).toEqual(['By quarter', 'Revenue, quarter by quarter →', null]);
+    expect([top.getAttribute('data-short'), top.textContent, foot.getAttribute('data-short')]).toEqual([null, 'By quarter →', null]);
+    expect(top.getAttribute('aria-label')).toBe('By quarter: Financials');
     expect(el.querySelector('#top a.pt-section-more')!.hasAttribute('data-short')).toBe(false);
     expect(el.querySelector('#top .pt-section-foot')).toBeNull();
   });
