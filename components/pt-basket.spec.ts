@@ -197,7 +197,7 @@ describe('pt-basket', () => {
       const row = [...el.querySelectorAll('.pt-bk-q')].find((r) => r.textContent!.includes('Advantage'))!;
       expect(row.textContent).toContain('not comparable for this fund');
       expect(row.textContent).not.toContain('0%');
-      // read on some of it: how much, never «not comparable» (growth loop, 2026-12-30: big tech has no company of its own industry beside it)
+      // read on some of it: how much, never «not comparable» (growth loop, 2026-12-30: big tech is set beside big tech, which gives no reading)
       const some = await section('questions', { ...b, questions: b.questions!.map((q) => (q.key === 'advantage' ? { ...q, share: 0.42 } : q)) });
       expect([...some.el.querySelectorAll('.pt-bk-q')].find((r) => r.textContent!.includes('Advantage'))!.textContent).toContain('read on 42% of the fund: too little to say');
     });

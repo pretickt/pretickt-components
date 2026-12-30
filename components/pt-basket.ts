@@ -1,7 +1,7 @@
 /**
  * What does the whole fund, or the whole sector, say: why it moved and who moved it, what it holds, what analysts say of its companies, how they read on the business.
  * Every figure says how much of the fund or the sector it rests on, and a fund we cover under 80% shows none of them. Facts only, never a yes or a no.
- * @version 1.4.3
+ * @version 1.4.4
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a company's link answers the click's ask with its weight, move and points
  * @evidence Romeo, 2026-11-05: «voglio creare una pagina con price target preso dalle aziende del paniere e mediato, consensus preso dalle aziende e sommato, is good to buy mediato»
  * @evidence DataForSEO round 17 (US, per month, over 87 ETFs): `{etf} holdings` 123k, market-level "why is it down" 265k, `{etf} price target` 3,550, `is {etf} a good investment` (launch/data/17-summary.json)
@@ -168,7 +168,7 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
                   </div>
                 }
               </div>
-              <p class="pt-note">Shares of the weight with a reading on each question; a card our public checks contradict stays out. Fragility leaves out utilities and real estate: its score reads their normal debt as distress. Advantage sets a company against others of its own industry: one with too few of them here has no reading.@if (sec()?.sector === 'Financial Services') { Banks have no reading on Advantage and Fragility: their rules do not apply to a bank, so this sector reads neither.}</p>
+              <p class="pt-note">Shares of the weight with a reading on each question; a card our public checks contradict stays out. Fragility leaves out utilities and real estate: its score reads their normal debt as distress. Advantage sets a company against others of its trade: one without enough of them here has no reading, nor do the largest technology companies.@if (sec()?.sector === 'Financial Services') { Banks have no reading on Advantage and Fragility: their rules do not apply to a bank, so this sector reads neither.}</p>
             } @else {<p class="pt-note">{{ lowLine() }}</p>}
             @if (sec(); as s) {
               <dl class="pt-bk-facts">
