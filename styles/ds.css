@@ -1090,6 +1090,8 @@
   .pt-tech-table tr:last-child th[scope="row"] { @apply border-b-0; }
   .pt-tech-table b { @apply block font-semibold tabular-nums; }
   .pt-tech-table span { @apply block text-xs text-ink-soft tabular-nums; }
+  .pt-tech-table tbody :is(th, td) { padding-block: .5rem; line-height: 1.25rem; }                /* a row's three cells start level, "too few to say" too */
+  .pt-tech-table td > span:first-child { line-height: 1.25rem; }
   @media (width < 40rem) { .pt-tech-svg .pt-axis, .pt-tech-svg .pt-tech-lab { font-size: 16px; } .pt-tech-table th, .pt-tech-table td { padding-inline: .5rem; } }
   .pt-stats { @apply grid gap-6; }
   .pt-stats-row { @apply grid min-w-0 gap-2.5; }
