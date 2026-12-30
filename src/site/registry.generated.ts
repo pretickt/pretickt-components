@@ -44,7 +44,7 @@ export const REGISTRY: Record<string, { version: string }> = {
   'pt-quality': { version: '0.3.2' },
   'pt-screen': { version: '2.7.3' },
   'pt-stats': { version: '1.2.9' },
-  'pt-technicals': { version: '1.2.2' },
+  'pt-technicals': { version: '2.0.0' },
   'pt-value': { version: '1.2.1' },
   'pt-why-today': { version: '2.5.0' },
 };
@@ -78,7 +78,7 @@ export const REGISTRY: Record<string, { version: string }> = {
       @case ('pt-quality') { @defer (hydrate on viewport) {<pt-quality [ticker]="$any(p()).ticker" />} }
       @case ('pt-screen') { @defer (hydrate on viewport) {<pt-screen [list]="$any(p()).list" [peersOf]="$any(p()).peersOf" [limit]="$any(p()).limit ?? 25" [sector]="$any(p()).sector" [link]="$any(p()).link ?? 'hub'" />} }
       @case ('pt-stats') { @defer (hydrate on viewport) {<pt-stats [ticker]="$any(p()).ticker" [dividendGap]="$any(p()).dividendGap ?? null" />} }
-      @case ('pt-technicals') { @defer (hydrate on viewport) {<pt-technicals [ticker]="$any(p()).ticker" [card]="$any(p()).card ?? 'rsi'" />} }
+      @case ('pt-technicals') { @defer (hydrate on viewport) {<pt-technicals [ticker]="$any(p()).ticker" />} }
       @case ('pt-value') { @defer (hydrate on viewport) {<pt-value [ticker]="$any(p()).ticker" [compact]="$any(p()).compact ?? false" />} }
       @case ('pt-why-today') { @defer (hydrate on viewport) {<pt-why-today [ticker]="$any(p()).ticker" [window]="$any(p()).window ?? '1d'" [note]="$any(p()).note ?? true" />} }
     }

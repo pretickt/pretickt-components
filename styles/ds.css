@@ -1068,52 +1068,29 @@
   .pt-key-rev::before { @apply bg-primary; }
   .pt-key-fcf::before { @apply bg-pos; }
   /* pt-stats: a stock's last five years in four rows (tiles, year bars with the S&P 500's tick, falls and rises, a square a month) */
-  /* pt-technicals: one card per technical aspect — the answer, the chart of now, what happened after (2026-11-17) */
-  .pt-tech { @apply grid min-w-0 gap-2.5; }
-  .pt-tech-q { @apply m-0 text-base font-semibold; }
-  .pt-tech-now { @apply m-0; }
-  .pt-tech-head { @apply mt-2 border-t border-border pt-4; }
-  .pt-tech-head h4 { @apply m-0 text-sm font-semibold; }
-  .pt-tech-state { @apply grid min-w-0 gap-1.5; }
-  .pt-tech-state > p { @apply m-0; }
-  .pt-tech-state + .pt-tech-state { @apply border-t border-border pt-3; }
+  /* pt-technicals: today in a paragraph, one chart with its levels, the states of today and what came after them (2026-12-30) */
+  .pt-tech { @apply grid min-w-0 gap-5; }
+  .pt-tech-part { @apply grid min-w-0 gap-2; }
+  .pt-tech-part > h2 { @apply m-0 text-base font-semibold; }
+  .pt-tech-part > p { @apply m-0; }
   .pt-tech-price { fill: none; @apply stroke-ink; stroke-width: 1.5; stroke-linejoin: round; }
   .pt-tech-l0 { fill: none; @apply stroke-primary; stroke-width: 1.4; }
   .pt-tech-l1 { fill: none; @apply stroke-warn; stroke-width: 1.4; }
-  .pt-tech-l2 { fill: none; stroke: var(--color-ink-soft); stroke-width: 1.2; stroke-dasharray: 4 3; }
   .pt-tech-level { @apply stroke-ink-soft; stroke-width: 1; stroke-dasharray: 5 4; }
-  .pt-tech-guide { @apply stroke-border; stroke-width: 1; stroke-dasharray: 3 3; }
   .pt-tech-lab { @apply fill-ink font-mono text-3xs font-semibold; }
-  .pt-tech-mark { @apply fill-pos; stroke: var(--color-surface-raised); stroke-width: 1.5; cursor: pointer; }
-  .pt-tech-mark-neg { @apply fill-neg; }
-  .pt-tech-bar { @apply fill-pos; opacity: .7; }
-  .pt-tech-bar-neg { @apply fill-neg; }
-  .pt-tech-zero { @apply stroke-ink-soft; stroke-width: 1; }
-  .pt-tech-path { fill: none; @apply stroke-pos; stroke-width: 1.2; opacity: .35; pointer-events: stroke; cursor: pointer; }
-  .pt-tech-path:hover { opacity: 1; stroke-width: 2.5; }
-  .pt-tech-path-neg { @apply stroke-neg; }
-  .pt-tech-med { fill: none; @apply stroke-ink; stroke-width: 2.5; stroke-linejoin: round; }
-  .pt-tech-all { fill: none; @apply stroke-primary; stroke-width: 2; stroke-linejoin: round; }
-  .pt-tech-iqr { fill: var(--color-ink); opacity: .11; }
-  .pt-tech-lab-all { @apply fill-primary; }
   .pt-tech-turn { fill: var(--color-surface-raised); @apply stroke-ink; stroke-width: 1.8; cursor: pointer; }
-  .pt-tech-band { @apply fill-primary; opacity: .1; }
-  .pt-tech-bb { fill: none; @apply stroke-primary; stroke-width: 1; opacity: .7; }
-  .pt-tech-bb-mid { fill: none; stroke: var(--color-ink-soft); stroke-width: 1.2; stroke-dasharray: 4 3; }
-  .pt-tech-key-price::before, .pt-tech-key-med::before { @apply bg-ink; height: 2px; width: .9rem; vertical-align: .2rem; }
+  .pt-tech-key-price::before { @apply bg-ink; height: 2px; width: .9rem; vertical-align: .2rem; }
   .pt-tech-key-l0::before { @apply bg-primary; height: 2px; width: .9rem; vertical-align: .2rem; }
   .pt-tech-key-l1::before { @apply bg-warn; height: 2px; width: .9rem; vertical-align: .2rem; }
-  .pt-tech-key-l2::before, .pt-tech-key-level::before { @apply bg-ink-soft; height: 2px; width: .9rem; vertical-align: .2rem; }
-  .pt-tech-key-mark::before { @apply rounded-full bg-pos; }
-  .pt-tech-key-mark-neg::before { @apply bg-neg; }
-  .pt-tech-key-mark-both::before { background: linear-gradient(90deg, var(--color-pos) 50%, var(--color-neg) 50%); }
-  .pt-tech-key-path::before { @apply bg-pos; height: 1px; width: .9rem; vertical-align: .2rem; opacity: .6; }
-  .pt-tech-key-pool::before { @apply bg-primary; height: 2px; width: .9rem; vertical-align: .2rem; }
-  .pt-tech-key-iqr::before { background: var(--color-ink); opacity: .14; height: .6rem; width: .9rem; vertical-align: -.05rem; }
+  .pt-tech-key-level::before { @apply bg-ink-soft; height: 2px; width: .9rem; vertical-align: .2rem; }
   .pt-tech-key-turn::before { @apply rounded-full border-2 border-ink; background: var(--color-surface-raised); }
-  .pt-tech-key-bb::before { @apply bg-primary; opacity: .35; height: .6rem; width: .9rem; vertical-align: -.05rem; }
-  .pt-tech-key-bbmid::before { @apply bg-ink-soft; height: 2px; width: .9rem; vertical-align: .2rem; }
-  @media (width < 40rem) { .pt-tech-svg .pt-axis, .pt-tech-svg .pt-tech-lab { font-size: 16px; } }
+  .pt-tech-table { table-layout: fixed; }
+  .pt-tech-table td, .pt-tech-table th { vertical-align: top; overflow-wrap: anywhere; }
+  .pt-tech-table th[scope="row"] { @apply border-border/60 text-sm font-normal normal-case text-ink; }
+  .pt-tech-table tr:last-child th[scope="row"] { @apply border-b-0; }
+  .pt-tech-table b { @apply block font-semibold tabular-nums; }
+  .pt-tech-table span { @apply block text-xs text-ink-soft tabular-nums; }
+  @media (width < 40rem) { .pt-tech-svg .pt-axis, .pt-tech-svg .pt-tech-lab { font-size: 16px; } .pt-tech-table th, .pt-tech-table td { padding-inline: .5rem; } }
   .pt-stats { @apply grid gap-6; }
   .pt-stats-row { @apply grid min-w-0 gap-2.5; }
   .pt-stats-row + .pt-stats-row { @apply border-t border-border pt-5; }
