@@ -2,7 +2,7 @@
  * What do this stock's technicals say today? One paragraph (support and resistance with their distances, the 50 and 200-day averages and their last cross, the RSI,
  * the 52-week high, the volume, and which of them is unusual for this stock), one chart with those levels, at most three sentences on what came after
  * its states of today or of the last month the other times — its own times against its ordinary days, from ten of them —, and the two questions whose answer is this stock's alone. Never a verdict.
- * @version 2.1.0
+ * @version 2.2.0
  * @evidence DataForSEO round 20 (US, 2026-11-17): «nvda rsi» 590, «nvda 200 day moving average» 480, «nvda technical analysis» 480, «nvda support and resistance» 390, «spy support and resistance» 480, «spy 200 day moving average» 590
  * @evidence Romeo, 2026-11-18, on www: NVDA's resistance «sembra un supporto»; all companies' median «la preferisco continua»; Bollinger «un grafico classico a bande»; MACD «deve dire cosa esprime di solito»; the after chart «più carino e che fa comprendere meglio»
  * @evidence Romeo, 2026-11-17: «una card per ogni aspetto tecnico, con insight statistici su cosa è successo in passato», «devono esserci i grafici e la pagina deve essere seo friendly»
@@ -78,7 +78,7 @@ export function levelChart(d: Technicals) {
   };
 }
 
-export interface StateRow { key: string; /** The day a state that is over began; null while it is true. */ over: string | null; own: TechSum }
+export interface StateRow { key: string; /** The day a state that is over began; null while it is true. */ over: string | null; /** Its earlier times with a month behind them. */ own: TechSum }
 /** The states of today, one an aspect at most; where today has none (an RSI between 30 and 70), the last that began within a month. */
 export function rowsOf(d: Technicals): StateRow[] {
   const month = d.daily.t.at(-1 - MONTH) ?? d.since;
@@ -86,14 +86,15 @@ export function rowsOf(d: Technicals): StateRow[] {
     const today = c.states.find((s) => s.key === c.state);
     const lately = c.states.filter((s) => (s.episodes.at(-1)?.t ?? '') > month).sort((a, b) => (a.episodes.at(-1)!.t < b.episodes.at(-1)!.t ? 1 : -1))[0];
     const s = today ?? lately, k = s && `${c.key}:${s.key}`;
-    return s && k && STATE[k] ? [{ key: k, over: today ? null : s.episodes.at(-1)!.t, own: s.stock[0] }] : [];
+    return s && k && STATE[k] ? [{ key: k, over: today ? null : s.episodes.at(-1)!.t, own: s.earlier ?? s.stock[0] }] : [];
   });
 }
 
 /**
  * What came a month after, the other times, in sentences: the states with ten earlier times of the stock's own, the furthest from its ordinary day first (in
- * standard errors), three at most, then whether chance gives as much. Every state counted is a try, told or not. None without such a state, nor on a row
- * stored before the ordinary day.
+ * standard errors), three at most, then what such gaps are worth: the widest of several states is wide by luck alone (review of 2026-12-30: on 769 companies and funds a
+ * two-standard-error gap was on 8.6% of the pages, on 11.1% with random dates), so none is ever told as more than that. None without such a state, nor on a row stored
+ * before the ordinary day.
  */
 export function otherTimes(d: Technicals): string[] {
   const b = d.base?.[0], T = d.ticker;
@@ -101,15 +102,15 @@ export function otherTimes(d: Technicals): string[] {
   const p = b.up / b.n, far = (m: TechSum) => Math.abs(m.up / m.n - p) / Math.sqrt((p * (1 - p)) / m.n || 1);
   const all = rowsOf(d).filter((r) => r.own.n >= ENOUGH).sort((x, y) => far(y.own) - far(x.own)), told = all.slice(0, TOLD);
   if (!told.length) return [];
-  const window = fiveYears(d) ? 'in five years' : `since ${date(d.since)}`;
+  const five = fiveYears(d), from = date(d.since);
   const out = told.map((r, i) => {
-    const [has, did] = STATE[r.key]!, who = i ? 'It' : T, w = i ? '' : ` ${window}`;
-    const what = r.over ? `${who} ${did} on ${date(r.over)}, and ${times(r.own.n)} before${w}` : `${who} has ${has} ${times(r.own.n)} before${w}`;
-    return `${what}: a month later it was higher ${times(r.own.up)}${i ? '' : `, against ${share(b)}% of its ordinary days`}${split(r.own)}.`;
+    const [has, did] = STATE[r.key]!, m = r.own, n = `${m.n} earlier times`, who = i ? 'it' : T;
+    const what = r.over ? `${who} ${did} on ${date(r.over)}, after ${n}${i ? '' : five ? ' in five years' : ` since ${from}`} with a month behind them`
+      : `${i ? '' : five ? 'in five years ' : `since ${from}, `}${who} has ${has} ${n} with a month behind them`;
+    return `${what.charAt(0).toUpperCase()}${what.slice(1)}: a month later it was higher ${m.up} of ${m.n} times (${share(m)}%)${i ? '' : `, against ${share(b)}% of its ordinary days`}${split(m)}.`;
   });
-  const n = told.filter((r) => far(r.own) > 2).length;
-  const which = told.length === 1 ? 'That is' : n === told.length ? `All ${n === 2 ? 'two' : 'three'} are` : n === 1 ? 'The first is' : 'The first two are';
-  out.push(n ? `${which} more than chance usually gives: a gap this wide comes about once in 20 tries, and ${all.length === 1 ? 'this was the only one' : `these were ${all.length}`}.` : 'That\'s no more than chance gives.');
+  out.push(all.length === 1 ? 'Across the companies we follow, a gap like this turns up about as often by luck.'
+    : `These are the widest gaps of the ${all.length} states we looked at. Across the companies we follow, gaps like these turn up about as often by luck.`);
   return out;
 }
 
@@ -126,7 +127,7 @@ export function otherTimes(d: Technicals): string[] {
         </section>
         @if (chart(); as g) {
           <div>
-            <svg class="pt-chart-svg pt-tech-svg" [attr.viewBox]="'0 0 ' + W + ' ' + PH" role="img" [attr.aria-label]="d.ticker + ', two years of weekly closes with its nearest support and resistance and its moving averages'">
+            <svg class="pt-chart-svg pt-tech-svg" [attr.viewBox]="'0 0 ' + W + ' ' + PH" role="img" [attr.aria-label]="d.ticker + ', weekly closes ' + levelSpan() + ', with its nearest support and resistance and its moving averages'">
               @for (e of g.ends; track e.y) {<line class="pt-grid" x1="0" [attr.x2]="W - M.r" [attr.y1]="e.y" [attr.y2]="e.y" /><text class="pt-axis" [attr.x]="W - M.r + 4" [attr.y]="e.y" dy="3">{{ e.label }}</text>}
               @for (l of g.levels; track $index) {<line class="pt-tech-level" x1="0" [attr.x2]="W - M.r" [attr.y1]="l" [attr.y2]="l" />}
               @for (l of g.labs; track $index) {<text class="pt-tech-lab" [attr.x]="W - M.r + 4" [attr.y]="l.y" dy="3">{{ l.label }}</text>}
@@ -163,6 +164,8 @@ export class PtTechnicals {
   private now(card: TechCardKey, k: string): number | null { const d = this.data.value(); return (d && cardOf(d, card)?.now[k]) ?? null; }
   /** "in the last five years", or "since <date>" for a shorter history and for 1,260 closes reaching further back (gaps: BMNR's to Aug 20, 2020; 2026-12-20). */
   private window() { const d = this.data.value()!; return fiveYears(d) ? 'in the last five years' : `since ${date(d.since)}`; }
+  /** What the levels read: two years of closes, or all of a shorter history. */
+  protected levelSpan() { const d = this.data.value()!; return !d.fullWindow && Date.parse(d.asOf) - Date.parse(d.since) < 730 * 86_400_000 ? `since ${date(d.since)}` : 'in the last two years'; }
   protected owner() { return `${this.data.value()!.ticker}'s`; }
 
   /** Today in one paragraph, every figure with what it is measured against. */
@@ -170,9 +173,9 @@ export class PtTechnicals {
     const d = this.data.value()!, now = (c: TechCardKey, k: string) => this.now(c, k), out: string[] = [];
     const s = now('support', 'level'), sd = now('support', 'dist'), r = now('resistance', 'level'), rd = now('resistance', 'dist');
     const sup = s != null && sd != null ? `support at ${money(s)} (${level(Math.abs(sd))} below)` : null, res = r != null && rd != null ? `resistance at ${money(r)} (${level(Math.abs(rd))} above)` : null;
-    out.push(`${pageNamed(d.name, d.ticker)} closed at ${money(d.close)} on ${date(d.asOf)}, ${sup && res ? `between ${sup} and ${res}`
-      : sup ? `over every price it turned at in the last two years: no resistance above, the nearest ${sup}` : res ? `under every price it turned at in the last two years: no support below, the nearest ${res}`
-        : 'with no support or resistance within its last two years'}.`);
+    out.push(`${pageNamed(d.name, d.ticker)} closed at ${money(d.close)} on ${date(d.daily.t.at(-1) ?? d.asOf)}, ${sup && res ? `between ${sup} and ${res}`
+      : sup ? `over every price it turned at ${this.levelSpan()}: no resistance above, the nearest ${sup}` : res ? `under every price it turned at ${this.levelSpan()}: no support below, the nearest ${res}`
+        : `with no support or resistance ${this.levelSpan()}`}.`);
     const d50 = now('mas', 'd50'), m50 = now('mas', 'ma50'), d200 = now('ma200', 'dist'), m200 = now('ma200', 'ma');
     const avgs = [...(d50 != null ? [`${side(d50)} its 50-day average of ${money(m50)}`] : []), ...(d200 != null ? [`${side(d200)} its 200-day average of ${money(m200)}`] : [])];
     if (avgs.length) out.push(`It is ${avgs.join(' and ')}${this.cross()}.`);
@@ -181,7 +184,8 @@ export class PtTechnicals {
       ...(off != null ? [off > -0.0005 ? `the price is at its 52-week high of ${money(high)}` : `the price is ${side(off)} its 52-week high of ${money(high)}`] : [])];
     if (parts.length) { const x = parts.join('; '); out.push(`${x.charAt(0).toUpperCase()}${x.slice(1)}.`); }
     const vol = d.usual?.['volume'];
-    if (vol) out.push(`Volume was ${num(vol.v, 1)} times its 20-day average.`);
+    // a session without trades (halted) has no volume to compare
+    if (vol && vol.v > 0) out.push(`Volume was ${num(vol.v, 1)} times its 20-day average.`);
     const odd = this.unusual();
     if (odd) out.push(odd);
     return out.join(' ');
@@ -199,7 +203,8 @@ export class PtTechnicals {
 
   /** Which of today's readings is outside the middle 95 of 100 of the stock's own days, or that none is. Null on a row stored before the ranks. */
   private unusual(): string | null {
-    const d = this.data.value()!, u = d.usual;
+    const d = this.data.value()!, u = d.usual && { ...d.usual };
+    if (u && !((u['volume']?.v ?? 1) > 0)) delete u['volume'];
     if (!u || !Object.keys(u).length) return null;
     const than = (b: number, up: boolean) => `than on ${Math.min(99, Math.floor((up ? b : 1 - b) * 100))}% of its days`, odd: string[] = [];
     const add = (k: string, hi: string | null, lo: string) => { const x = u[k]; if (!x) return; if (hi && x.below >= 1 - TAIL) odd.push(`${hi} ${than(x.below, true)}`); else if (x.below <= TAIL) odd.push(`${lo} ${than(x.below, false)}`); };
@@ -212,7 +217,7 @@ export class PtTechnicals {
     const light = (u['volume']?.below ?? 1) <= TAIL && quiet;
     add('volume', 'its volume is heavier', 'its volume is lighter');
     const window = this.window();
-    if (odd.length) return `Unusual for ${d.ticker} ${window}: ${and(odd)}${light ? ', in the last days of the year, when trading is usually thin' : ''}.`;
+    if (odd.length) return `Unusual for ${d.ticker} ${window}: ${and(odd)}${light ? ', around the turn of the year, when trading is usually thin' : ''}.`;
     const seen = [...(u['rsi'] ? ['its RSI'] : []), ...(u['volume'] ? ['its volume'] : []), ...(u['ma200'] ? ['its distance from the 200-day average'] : [])];
     return `Nothing is unusual for ${d.ticker}: ${and(seen)} ${seen.length > 1 ? 'are' : 'is'} within the range of 95 in 100 of its days ${window}.`;
   }
@@ -223,20 +228,20 @@ export class PtTechnicals {
     if (!d) return [];
     const T = d.ticker, out: { q: string; a: string }[] = [], rsi = cardOf(d, 'rsi'), v = rsi?.now['rsi'];
     if (rsi && v != null) {
-      const last = (key: string, words: string) => { const s = rsi.states.find((x) => x.key === key), e = s?.episodes.at(-1); return s && e ? `last went ${words} on ${date(e.t)} (${times(s.total)} in all)` : `never went ${words}`; };
+      const last = (key: string, words: string) => { const s = rsi.states.find((x) => x.key === key), e = s?.episodes.at(-1); return s && e ? `its last spell ${words} began on ${date(e.t)} (${s.total} ${s.total === 1 ? 'spell' : 'spells'} in all)` : `it had no spell ${words}`; };
       out.push({ q: `Is ${T} overbought or oversold?`, a: `${v > 70 ? 'Overbought, by the usual reading of an RSI over 70' : v < 30 ? 'Oversold, by the usual reading of an RSI under 30' : `Neither, with an RSI of ${num(v, 1)}`}: ` +
-        `${this.window()} it ${last('above70', 'over 70')} and ${last('below30', 'under 30')}.` });
+        `${this.window()} ${last('above70', 'over 70')} and ${last('below30', 'under 30')}.` });
     }
     const made = (['support', 'resistance'] as const).flatMap((k) => { const c = cardOf(d, k), n = c?.now; if (!c || n?.['level'] == null) return [];
       const up = n['up'], down = n['down'], turns = n['touches'] ?? 0;
       const how = up == null || down == null ? `turned ${times(turns)}` : !down ? `turned up ${times(up)}` : !up ? `turned down ${times(down)}` : `turned ${times(turns)} (${up} up, ${down} down)`;
       const was = n['flipped'] === 1 ? (k === 'support' ? '; it was a resistance until the price rose through it' : '; it was a support until the price fell through it') : '';
-      return [`At ${money(n['level'])}, the ${k}, the price ${how} in the last two years${was}.`]; });
+      return [`At ${money(n['level'])}, the ${k}, the price ${how} ${this.levelSpan()}${was}.`]; });
     if (made.length) {
       const held = (['support', 'resistance'] as const).flatMap((k) => { const s = cardOf(d, k)?.states.find((x) => x.key === 'near'), n = s?.stock[0].n ?? 0;
-        return s?.held != null && n >= ENOUGH ? [`${k === 'support' ? 'a support' : 'a resistance'} held for a month ${s.held} of the ${n} times ${T} came within 5% of it`] : []; });
+        return s?.held != null && n >= ENOUGH ? [`${k === 'support' ? 'a support' : 'a resistance'} held for a month ${s.held} of ${n} times (${Math.round((s.held / n) * 100)}%)`] : []; });
       const h = and(held);
-      out.push({ q: `How strong are ${T}'s support and resistance?`, a: `${made.join(' ')} ${h ? `${h.charAt(0).toUpperCase()}${h.slice(1)} ${this.window()}, counting as broken a close more than 3% beyond it.`
+      out.push({ q: `How strong are ${T}'s support and resistance?`, a: `${made.join(' ')} ${h ? `${h.charAt(0).toUpperCase()}${h.slice(1)} after ${T} came within 5% of it ${this.window()}, counting as broken a close more than 3% beyond it.`
         : `${T} has come near such levels fewer than ${ENOUGH} times ${this.window()}, too few to say how often they hold.`}` });
     }
     return out;

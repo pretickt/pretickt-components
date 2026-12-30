@@ -33,6 +33,8 @@ export const TechState = z.object({
   paths: z.nullable(z.array(z.array(R))),
   /** True today: the session its unbroken run began on (a time of `episodes` may hold gaps under 10 sessions); null when it is not, or began before the window. Absent on older rows. */
   began: z.optional(z.nullable(IsoDate)),
+  /** The earlier times a month later: the time the ticker is in today left out, and those without a month behind them. `n` is the number compared. Absent on older rows. */
+  earlier: z.optional(TechSum),
   held: z.nullable(z.int()),
   stock: z.tuple([TechSum, TechSum]),
   all: z.nullable(z.tuple([TechSum, TechSum])),

@@ -160,7 +160,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const all = idx.map(path);
     pool[`${card}:${key}`] = eps.map((e, j) => ({ ...e, p: all[j]! }));
     // the chart's median and middle half over every time, as the sentence's (its faint lines are the last 12)
-    return { key, total: eps.length, began: runStart(inState, ws), episodes: eps.slice(-TECH.KEEP), paths: shown ? all.slice(-TECH.PATHS) : null,
+    return { key, total: eps.length, began: runStart(inState, ws), earlier: summarize(inState[L - 1] ? eps.slice(0, -1) : eps, 0, market), episodes: eps.slice(-TECH.KEEP), paths: shown ? all.slice(-TECH.PATHS) : null,
       ...(shown && all.length ? { medPath: medianPath(all), half: middleHalf(all) } : {}),
       held: kind ? eps.filter((e) => e.held === true).length : null, stock: [summarize(eps, 0, market), summarize(eps, 1, market)], all: null };
   };

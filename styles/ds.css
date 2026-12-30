@@ -990,6 +990,9 @@
   .pt-num { @apply text-right font-mono whitespace-nowrap; }
   /* a header sits on its figures' side: pt-num over a static table's, pt-num-th over a sortable one's (its own type and width kept) */
   .pt-table th.pt-num, .pt-table th.pt-num-th { text-align: right; }
+  /* a row an address names (/retirement/#2-million): below the sticky header with the table's head in sight, and marked */
+  .pt-table tr[id] { scroll-margin-top: 10rem; }
+  .pt-table tr:target > * { background: color-mix(in oklab, var(--color-primary) 12%, transparent); }
   .pt-scr-rank { @apply w-6 text-xs text-ink-soft; }
   .pt-scr-co { @apply text-ink no-underline hover:text-primary; }
   .pt-scr-co span { @apply text-xs text-ink-soft; }

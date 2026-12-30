@@ -42,7 +42,7 @@ describe('pt-technicals: what the technicals say today', () => {
     // near its high is where a rising stock usually is: never called unusual
     expect(await odd({ high: { v: 0, below: 0.999 } })).toContain('Nothing is unusual');
     // thin trading at the end of the year is everyone's
-    expect(await odd({ volume: { v: 0.4, below: 0.004 } }, { asOf: '2026-12-29' })).toContain('its volume is lighter than on 99% of its days, in the last days of the year, when trading is usually thin.');
+    expect(await odd({ volume: { v: 0.4, below: 0.004 } }, { asOf: '2026-12-29' })).toContain('its volume is lighter than on 99% of its days, around the turn of the year, when trading is usually thin.');
     expect(await odd({ volume: { v: 0.4, below: 0.004 } })).toContain('its volume is lighter than on 99% of its days.');
   });
 
@@ -66,7 +66,7 @@ describe('pt-technicals: what the technicals say today', () => {
     expect(today).toContain(`since the golden cross of`);
     expect(today).not.toContain('Volume');
     // no rank is not "nothing unusual", and without the ordinary day nothing is said of the other times
-    expect(words).not.toMatch(/nothing is|unusual|ordinary day|the other times|chance/i);
+    expect(words).not.toMatch(/nothing is|unusual|ordinary day|the other times|by luck/i);
     expect(words).not.toMatch(/null|undefined|NaN/);
   });
 
@@ -79,11 +79,11 @@ describe('pt-technicals: what the technicals say today', () => {
     expect(rowsOf(old).map((r) => r.key)).not.toContain('rsi:below30');
   });
 
-  const of = (own: Record<string, TechSum>, o: Partial<Technicals> = {}): Technicals => ({ ...EOG, ...o, cards: EOG.cards.map((c) => ({ ...c, states: c.states.map((s) => { const m = own[`${c.key}:${s.key}`] ?? sum(9, 9); return { ...s, stock: [m, m] as [TechSum, TechSum] }; }) })) });
+  const of = (own: Record<string, TechSum>, o: Partial<Technicals> = {}): Technicals => ({ ...EOG, ...o, cards: EOG.cards.map((c) => ({ ...c, states: c.states.map((s) => { const m = own[`${c.key}:${s.key}`] ?? sum(9, 9); return { ...s, earlier: m, stock: [m, m] as [TechSum, TechSum] }; }) })) });
   it('the other times: the stock\'s own against its ordinary days, from ten of them; no table, no other company', async () => {
     const { words, el } = await view(of({ 'resistance:near': sum(12, 7) }));
     expect(words).toContain('What came a month after, the other times');
-    expect(words).toContain('EOG has come within 5% under a resistance 12 times before in five years: a month later it was higher 7 times, against 58% of its ordinary days. That\'s no more than chance gives.');
+    expect(words).toContain('In five years EOG has come within 5% under a resistance 12 earlier times with a month behind them: a month later it was higher 7 of 12 times (58%), against 58% of its ordinary days. Across the companies we follow, a gap like this turns up about as often by luck.');
     expect(el.querySelector('table')).toBeNull();
     expect(words).not.toMatch(/all companies|too few to say/i);
     expect(otherTimes(of({ 'resistance:near': sum(10, 6) }))).toHaveLength(2);
@@ -91,7 +91,7 @@ describe('pt-technicals: what the technicals say today', () => {
 
   it('no state with ten times of its own: no heading, nothing', async () => {
     const { words, el } = await view(of({}));
-    expect(words).not.toMatch(/the other times|chance|ordinary/);
+    expect(words).not.toMatch(/the other times|by luck|ordinary/);
     expect(el.querySelectorAll('h2')).toHaveLength(3);
   });
 
@@ -99,20 +99,35 @@ describe('pt-technicals: what the technicals say today', () => {
     const own = { 'support:near': sum(20, 12), 'resistance:near': sum(20, 9), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 7) };
     const o = otherTimes(of(own));
     expect(o).toHaveLength(4);
-    expect(o[0]).toMatch(/^EOG has seen its MACD rise above its signal line 20 times before in five years: a month later it was higher 7 times, against 58% of its ordinary days\.$/);
-    expect(o[1]).toBe('It has come within 5% under a resistance 20 times before: a month later it was higher 9 times.');
+    expect(o[0]).toMatch(/^In five years EOG has seen its MACD rise above its signal line 20 earlier times with a month behind them: a month later it was higher 7 of 20 times \(35%\), against 58% of its ordinary days\.$/);
+    expect(o[1]).toBe('It has come within 5% under a resistance 20 earlier times with a month behind them: a month later it was higher 9 of 20 times (45%).');
     expect(o[2]).toContain('It has risen above its 200-day average');
-    expect(otherTimes(of(own, { fullWindow: false, since: '2025-08-01' }))[0]).toContain('20 times before since Aug 1, 2025:');
+    expect(otherTimes(of(own, { fullWindow: false, since: '2025-08-01' }))[0]).toMatch(/^Since Aug 1, 2025, EOG has .* 20 earlier times/);
     const e = { t: demo.daily.t.at(-10)!, r: [null, null] as [null, null], m: [null, null] as [null, null], held: null };
-    const over = make({ rsi: { state: 'between', states: { below30: { episodes: [e], stock: [sum(11, 6), sum(11, 6)] } } } }, { ticker: 'EOG', base: EOG.base });
-    expect(otherTimes(over).join(' ')).toMatch(/saw its RSI go under 30 on \w{3} \d+, 2026, and 11 times before/);
+    const over = make({ rsi: { state: 'between', states: { below30: { episodes: [e], earlier: sum(11, 6) } } } }, { ticker: 'EOG', base: EOG.base });
+    expect(otherTimes(over).join(' ')).toMatch(/saw its RSI go under 30 on \w{3} \d+, 2026, after 11 earlier times/);
   });
 
-  it('beyond chance: which one, and out of how many tries', () => {
-    expect(otherTimes(of({ 'resistance:near': sum(13, 2) })).at(-1)).toBe('That is more than chance usually gives: a gap this wide comes about once in 20 tries, and this was the only one.');
-    const four = { 'support:near': sum(20, 12), 'resistance:near': sum(20, 2), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 12) };
-    expect(otherTimes(of(four))[0]).toContain('within 5% under a resistance');
-    expect(otherTimes(of(four)).at(-1)).toBe('The first is more than chance usually gives: a gap this wide comes about once in 20 tries, and these were 4.');
+  it('never more than luck: however wide the gap, the same close, with the real number of states compared', () => {
+    expect(otherTimes(of({ 'resistance:near': sum(13, 2) })).at(-1)).toBe('Across the companies we follow, a gap like this turns up about as often by luck.');
+    const four = otherTimes(of({ 'support:near': sum(20, 12), 'resistance:near': sum(20, 2), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 12) }));
+    expect(four[0]).toContain('within 5% under a resistance');
+    expect(four.at(-1)).toBe('These are the widest gaps of the 4 states we looked at. Across the companies we follow, gaps like these turn up about as often by luck.');
+  });
+
+  it('the time it is in today is not an earlier one: nine without it are too few, whatever the row counts', () => {
+    const ten = of({ 'ma200:above': sum(10, 4) });
+    expect(otherTimes(ten)).toHaveLength(2);
+    expect(otherTimes({ ...ten, cards: ten.cards.map((c) => ({ ...c, states: c.states.map((s) => (s.key === 'above' ? { ...s, earlier: sum(9, 4) } : s)) })) })).toEqual([]);
+  });
+
+  it('a halted stock: the day of its own last close, no volume; under two years of closes, the levels say since when', async () => {
+    const halted = await view({ ...EOG, asOf: '2026-10-05', usual: { ...calm, volume: { v: 0, below: 0 } } });
+    expect(halted.today).toContain(`closed at $148.39 on Sep 30, 2026,`);
+    expect(halted.today).not.toMatch(/volume/i);
+    const young = await view({ ...EOG, fullWindow: false, since: '2025-08-01' });
+    expect(young.words).toContain('the price turned 7 times (3 up, 4 down) since Aug 1, 2025');
+    expect(young.words).not.toContain('two years');
   });
 
   it('the middle and the average only when they point in different directions', () => {
@@ -125,9 +140,9 @@ describe('pt-technicals: what the technicals say today', () => {
   it('the questions: only this stock\'s answers, each once', async () => {
     const { faq } = await view({ ...EOG, cards: EOG.cards.map((c) => (c.key !== 'rsi' ? c : { ...c, states: c.states.map((s) => ({ ...s, total: s.key === 'below30' ? 1 : 12, episodes: [{ ...s.episodes[0]!, t: s.key === 'below30' ? '2025-04-08' : '2026-03-02' }] })) })) });
     expect(faq.map((f) => f[0])).toEqual(['What do EOG\'s technicals say today?', 'Is EOG overbought or oversold?', 'How strong are EOG\'s support and resistance?']);
-    expect(faq[1]![1]).toBe('Neither, with an RSI of 53.9: in the last five years it last went over 70 on Mar 2, 2026 (12 times in all) and last went under 30 on Apr 8, 2025 (1 time in all).');
+    expect(faq[1]![1]).toBe('Neither, with an RSI of 53.9: in the last five years its last spell over 70 began on Mar 2, 2026 (12 spells in all) and its last spell under 30 began on Apr 8, 2025 (1 spell in all).');
     expect(faq[2]![1]).toBe('At $145.32, the support, the price turned 7 times (3 up, 4 down) in the last two years; it was a resistance until the price rose through it. At $152.72, the resistance, the price turned down 3 times in the last two years. ' +
-      'A resistance held for a month 6 of the 13 times EOG came within 5% of it in the last five years, counting as broken a close more than 3% beyond it.');
+      'A resistance held for a month 6 of 13 times (46%) after EOG came within 5% of it in the last five years, counting as broken a close more than 3% beyond it.');
   });
 
   it('the chart: both levels on it, their labels apart, the closes they are made of', () => {

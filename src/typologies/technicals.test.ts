@@ -188,4 +188,19 @@ describe('technicals@1: a stock\'s technical cards and what happened the other t
     expect(above.episodes.at(-1)!.t < above.began!).toBe(true);
     expect(r.cards.find((x) => x.key === 'ma200')!.states.find((st) => st.key !== r.cards.find((y) => y.key === 'ma200')!.state)!.began).toBeNull();
   });
+
+  it('the earlier times leave out the one the ticker is in today, however old, and those without a month behind them', () => {
+    // above its 200-day average: dips of a few sessions at the given days, each longer than ten sessions out of it
+    const series = (dips: [number, number][], n = 900) => flat(n, (i) => (dips.some(([a, b]) => i >= a && i < b) ? 60 : 100 + i / 100));
+    const above = (dips: [number, number][]) => { const f = series(dips); return computeTechnicals(f, { asOf: f.dates.at(-1)!, spy: null })!.payload.cards.find((c) => c.key === 'ma200')!.states.find((x) => x.key === 'above')!; };
+    // COST: the run of today began long ago, so it has a month behind it and was counted among the earlier ones
+    const old = above([[300, 315], [400, 415], [500, 515]]);
+    expect([old.total, old.stock[0].n, old.earlier!.n]).toEqual([3, 3, 2]);
+    // AAPL: one before today's began less than a month ago: it is an earlier time, but with no month behind it, so it is not in the number
+    const late = above([[300, 315], [400, 415], [500, 515], [870, 881], [883, 895]]);
+    expect([late.total, late.earlier!.n]).toEqual([5, 3]);
+    const out = above([[300, 315], [400, 415], [500, 515], [890, 900]]);
+    // not in it today: every time with a month behind it is an earlier one
+    expect(out.earlier).toEqual(out.stock[0]);
+  });
 });
