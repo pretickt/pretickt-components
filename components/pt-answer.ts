@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.15.2
+ * @version 1.17.0
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -22,7 +22,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { PtSay } from '@pretickt/components/ds';
 import { amount, andSaid, cash, date, level, mention, money, num, pct, plainName as commonName, say, usd, type Mention, type Said } from '@pretickt/components/format';
-import { dividendYear, fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, nextHour, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
+import { dividendChange, dividendSilent, dividendYear, fiveYears, INSIDER_LIST, INSIDER_WINDOW_DAYS, nextHour, type EventItem, type ScreenList, type ScreenRow, type Sector } from '@pretickt/components/typologies';
 
 export { plainName } from '@pretickt/components/format';
 
@@ -55,6 +55,9 @@ const SURPRISE = 0.02, REPORTS = 8, MIN_MOVES = 4;
 const beat = (actual: number, est: number) => (est === 0 ? actual : (actual - est) / Math.abs(est)) > SURPRISE + 1e-9; // exactly 2% is in line: 2.04 against 2.00 divides to 0.02000000000000002
 /** A company still pays while its last ex-dividend date is within this many days (a yearly payer included). */
 const PAYING_DAYS = 400;
+/** A payment this many days off the same day a year before is told by its date. */
+const FAR_DAYS = 35;
+const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 /** A split's figure: "10", "1.5". */
 const fig = (v: number) => String(Math.round(v * 1000) / 1000);
 type Split = Extract<EventItem, { kind: 'split' }>;
@@ -470,19 +473,28 @@ export class PtAnswer {
     if (!last) return say`${n} has declared a dividend.${coming}`;
     const was = `with ex-dividend date ${date(last.date)}`;
     if (!next && last.date < plusDays(e.asOf, -PAYING_DAYS)) return say`${n} paid its last dividend, ${amount(last.meta.amount)} a share, ${was}; it has paid none since.`;
-    // the payment of the same quarter a year before: the closest to 365 days earlier, within six weeks of it
-    const then = plusDays(last.date, -365), near = (i: { date: string }) => Math.abs(ms(i.date) - ms(then));
-    const before = past.filter((i) => near(i) <= 45 * 86_400_000).sort((a, b) => near(a) - near(b))[0];
-    const change = !before || before.meta.amount <= 0 ? '' : Math.abs(last.meta.amount / before.meta.amount - 1) < 0.0005 ? ', the same as a year earlier'
+    // silent past its rhythm: what it paid, and no yield, which would read as one that goes on
+    if (dividendSilent(all, e.asOf)) {
+      const year = dividendYear(past, e.asOf);
+      return say`${n} paid its latest dividend, ${amount(last.meta.amount)} a share, ${was}${paid(last, ' and payment on')}. It has had no ex-dividend date since.${year.length ? ` Over the last 12 months it paid ${money(year.reduce((a, i) => a + i.meta.amount, 0))} a share in ${many(year.length, 'payment')}.` : ''}`;
+    }
+    // like with like (values.ts): the payment of the same time a year before; at another rhythm, or with none, a year's sum against the year before it
+    const c = dividendChange(past), by = c?.kind === 'payment' ? c.now.meta.amount / c.before.meta.amount : 1;
+    // an ex-date that moved far from the day a year before is named: Ferguson's of Nov 20, 2026 has its place taken a year earlier by Jan 2, 2026
+    const far = c?.kind === 'payment' && Math.abs(daysBetween(c.before.date, c.now.date) - 365) > FAR_DAYS ? date(c.before.date) : null, then = far ? `on ${far}` : 'a year earlier';
+    const change = c?.kind !== 'payment' ? '' : `${c.extra ? `. It came apart from its regular dividend: ${amount(c.now.meta.amount)} with ex-dividend date ${date(c.now.date)}` : ''}${
+      Math.abs(by - 1) < 0.0005 ? `, the same as ${then}`
       // a payment that at least doubled reads by its amounts, not as "up 2,400.0%"
-      : last.meta.amount >= 2 * before.meta.amount ? `, up from ${amount(before.meta.amount)} a year earlier`
-      : `, ${growth(last.meta.amount / before.meta.amount - 1)} from ${amount(before.meta.amount)} a year earlier`;
+      : by >= 2 ? `, up from ${amount(c.before.meta.amount)} ${then}` : `, ${growth(by - 1)} from ${amount(c.before.meta.amount)} ${then}`}`;
+    const rhythm = c?.kind === 'rhythm' ? ` It now pays ${c.now}; a year earlier it paid ${c.was}.` : '';
     const year = dividendYear(past, e.asOf), sum = year.reduce((a, i) => a + i.meta.amount, 0);
     const close = this.recent.value()?.[0]?.points.at(-1)?.c;
     const yielding = finite(close) && close > 0 ? `, a yield of ${level(sum / close)} on the last close of ${money(close)}` : '';
     if (year.length && this.told().includes('dividend')) return say`Over the last 12 months ${n} paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.`;
-    const total = year.length ? ` Over the last 12 months it paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.` : '';
-    return say`${n} pays a dividend: ${amount(last.meta.amount)} a share at its latest payment, ${was}${paid(last, ' and payment on')}${change}.${coming}${total}`;
+    const yearAgo = plusDays(e.asOf, -365), old = c?.kind === 'rhythm' || c?.kind === 'none' ? dividendYear(past.filter((i) => i.date <= yearAgo), yearAgo).filter((i) => !year.includes(i)) : [];
+    const against = old.length && all[0]!.date <= plusDays(yearAgo, -365) ? ` In the 12 months before, it paid ${money(old.reduce((a, i) => a + i.meta.amount, 0))} in ${many(old.length, 'payment')}.` : '';
+    const total = year.length ? ` Over the last 12 months it paid ${money(sum)} a share in ${many(year.length, 'payment')}${yielding}.${against}` : '';
+    return say`${n} pays a dividend: ${amount(last.meta.amount)} a share at its latest payment, ${was}${paid(last, ' and payment on')}${change}.${rhythm}${coming}${total}`;
   }
 
   /**

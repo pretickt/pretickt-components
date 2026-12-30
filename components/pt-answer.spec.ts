@@ -320,6 +320,30 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers(carr))).toContain('Over the last 12 months it paid $0.96 a share in 4 payments');
     // a payment that at least doubled reads by its amounts
     expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers([d('2025-08-11', 0.01), ...paid.slice(1)]))).toContain('at its latest payment, with ex-dividend date Aug 10, 2026 and payment on Aug 13, 2026, up from $0.01 a year earlier.');
+    // silent past 1.6 of its usual gaps, nothing declared (UWM, Skyworks): no yield as if it went on; a payment declared ahead is a payer's
+    const quiet = (days: string[], ahead: string[] = []) => text({ topic: 'dividend', ticker: 'AAPL' }, answers([...days, ...ahead].map((x) => d(x, 0.1))));
+    const kept = ['2025-02-10', '2025-05-12', '2025-08-11', '2025-11-10', '2026-02-09', '2026-05-04'];
+    expect(await quiet(kept)).toBe('Apple AAPL paid its latest dividend, $0.10 a share, with ex-dividend date May 4, 2026. It has had no ex-dividend date since. Over the last 12 months it paid $0.30 a share in 3 payments.');
+    expect(await quiet(kept, ['2026-11-09'])).toContain('Apple AAPL pays a dividend');
+    expect(await quiet([...kept, '2026-08-10'])).toContain('Apple AAPL pays a dividend');
+    // the payment of the same place a year before, 43 days off the same day, is told by its date (Ferguson)
+    expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers([['2025-03-21', 0.83], ['2025-06-20', 0.83], ['2025-08-10', 0.83], ['2025-11-10', 0.89], ['2026-01-20', 0.89], ['2026-04-01', 0.89], ['2026-07-01', 0.89], ['2026-09-28', 0.89]].map(([x, a]) => d(x as string, a as number))))).toContain('the same as on Nov 10, 2025.');
+    // like with like (growth loop, 2026-12-30): a payment a quarter became one a month (UDR, on Apple's days): no «down 66.3%», the rhythm and the two years' sums
+    const say = (l: readonly (readonly [string, number])[]) => text({ topic: 'dividend', ticker: 'AAPL' }, { ...answers(l.map(([x, a]) => d(x, a))), 'price-series@1': null });
+    const udr = [['2024-05-05', 0.425], ['2024-08-05', 0.425], ['2024-11-05', 0.425], ['2025-02-05', 0.43], ['2025-05-05', 0.43], ['2025-08-04', 0.43], ['2025-11-07', 0.43], ['2026-02-10', 0.435], ['2026-05-12', 0.145]] as const;
+    const months = [['2026-06-12', 0.145], ['2026-07-11', 0.145], ['2026-08-14', 0.145], ['2026-09-11', 0.145], ['2026-10-10', 0.145]] as const;
+    expect(await say([...udr, ...months])).toBe('Apple AAPL pays a dividend: $0.145 a share at its latest payment, with ex-dividend date Oct 10, 2026. It now pays every month; a year earlier it paid every quarter. ' +
+      'Over the last 12 months it paid $1.74 a share in 8 payments. In the 12 months before, it paid $1.71 in 4 payments.');
+    // the first of them, a third of the quarter's: a cut or a month's part, the record does not say yet
+    expect(await say([...udr, ['2026-12-10', 0.145]])).toContain('with ex-dividend date May 12, 2026. The next is $0.145 a share');
+    // a real cut in half at the same rhythm stays (Wendy's, Conagra)
+    expect(await say([...udr.slice(0, 8), ['2026-05-12', 0.215], ['2026-08-10', 0.215]])).toContain('Aug 10, 2026, down 50.0% from $0.43 a year earlier.');
+    // a special next to the regular payment: the regular one is compared, not the special (Costco: «up from $1.30»)
+    expect(await say([['2025-01-16', 1.16], ['2025-04-17', 1.3], ['2025-07-17', 1.3], ['2025-10-05', 1.3], ['2026-01-15', 1.3], ['2026-04-16', 1.47], ['2026-07-09', 1.47], ['2026-10-08', 1.47], ['2026-10-11', 30]])).toContain(
+      '$30.00 a share at its latest payment, with ex-dividend date Oct 11, 2026. It came apart from its regular dividend: $1.47 with ex-dividend date Oct 8, 2026, up 13.1% from $1.30 a year earlier.');
+    // no regular times: a year against the year before it (ZIM: «up from $0.31»)
+    expect(await say([['2023-09-17', 0.23], ['2024-03-20', 0.23], ['2024-06-14', 0.93], ['2024-09-17', 3.65], ['2025-01-09', 3.17], ['2025-03-18', 0.74], ['2025-06-17', 0.06], ['2025-09-16', 0.31], ['2026-01-05', 0.88], ['2026-09-15', 2.01]])).toMatch(
+      /Sep 15, 2026\. Over the last 12 months it paid \$2\.89 a share in 2 payments\. In the 12 months before, it paid \$[\d.]+ in \d payments\.$/);
     // stopped: the last one long ago
     expect(await text({ topic: 'dividend', ticker: 'AAPL' }, answers([d('2023-02-09', 0.5), d('2023-05-11', 0.5, '2023-05-14')]))).toBe(
       'Apple AAPL paid its last dividend, $0.50 a share, with ex-dividend date May 11, 2023; it has paid none since.');
