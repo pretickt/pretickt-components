@@ -68,9 +68,21 @@ describe('pt-why-today', () => {
     expect(out).toContain('pt-dot-neg');
   });
   it('does not quote an average it does not have', async () => {
-    const out = await html(base({ news: { today: 7, avg30: 0, spike: false, top: [] } }));
+    const out = await html(base({ news: { today: 7, avg30: 0, spike: false, top: [{ title: 'A', site: 'R', url: 'https://x', sentiment: null }] } }));
     expect(out).toContain('7 stories on the day.');
     expect(out).not.toContain('30-day average');
+  });
+  it('a day without a story has no line on it, but for a session unusual for the stock (www, 2026-12-28: «0 stories on the day» on 438 of 742 pages)', async () => {
+    const quiet = { today: 0, avg30: 1.3, spike: false, top: [] }, at = async (ret: number, typical: number | null, news = quiet) =>
+      (await render(PtWhyToday, { ticker: 'NVDA', typical }, withData({ 'move-breakdown@1': base({ ret, marketRet: -0.002, news }) }))).el;
+    for (const [ret, typical] of [[-0.012, 0.01], [-0.019, 0.005], [-0.044, null]] as const) {
+      const el = await at(ret, typical);
+      expect(el.querySelector('.pt-bd-news-head')).toBeNull();
+      expect(el.textContent).not.toContain('stories');
+    }
+    expect((await at(-0.044, 0.011)).querySelector('.pt-bd-news-head')!.textContent).toBe('No company story of the day explains the move; the market (SPY) fell 0.2%.');
+    // stories filed, none that can be a reason (a law firm's notices): none to show, none to count
+    expect((await at(-0.012, 0.01, { ...quiet, today: 3 })).textContent).not.toContain('stories');
   });
   it('offers 1D, 5D and 1M, the current one pressed; a press asks for that window', async () => {
     const r = await render(PtWhyToday, { ticker: 'NVDA' });
@@ -106,7 +118,8 @@ describe('pt-why-today', () => {
       expect([...r.el.querySelectorAll('.pt-toggles button')].map((b) => b.textContent)).toEqual(['Today', '5D', '1M']);
     });
     it('says so when there is no company news since the close, and no results', async () => {
-      const out = (await live({ q: LIVE.q })).html();
+      expect((await live({ q: LIVE.q })).html()).not.toContain('since the close'); // not judged: nothing to say
+      const out = (await render(PtWhyToday, { ticker: 'NVDA', typical: 0.02 }, withData({ 'move-breakdown@1': base() }), { browser: true, providers: liveDay({ q: LIVE.q }) })).html();
       expect(out).toContain('No company news since the close on Sep 30, 2026.');
       expect(out).not.toContain('reported');
     });

@@ -1,7 +1,7 @@
 /**
  * Why did this stock move today: the whole market, its sector, or something specific to the company? While the market is open, today's
  * move so far (prices 15 minutes late), the news since the last close and the results just reported.
- * @version 2.5.0
+ * @version 2.6.0
  * @evidence DataForSEO: "why is <ticker> stock down today" family (launch/data/08c-serp-why-is-stock-down-today.json, 10a-why-moving-ticker.json)
  * @evidence beta: news spike detector (market-relative story spikes, validated 1.92x abnormal move)
  */
@@ -32,6 +32,8 @@ const at = (v: number) => `${Math.round(v * 1e4) / 1e4}%`;
 const points = (d: number) => `${num(Math.abs(d) / 10, 1)} point${Math.abs(d) === 10 ? '' : 's'}`;
 /** Under this gap (in tenths) a stock moved with its sector. */
 const WITH = 5;
+/** A session is unusual for a stock at twice its middle daily move, and at 2% at least. */
+const UNUSUAL = { least: 0.02, times: 2 } as const;
 const surprise = (a: number, e: number | null) => (e != null && e > 0 ? ` (${pct(a / e - 1)})` : '');
 const when = (m: MoveBreakdown) =>
   m.window === '1d' ? `on ${date(m.asOf)}` : `over the ${m.window === '5d' ? 'five sessions' : 'month'} to ${date(m.asOf)}`;
@@ -59,7 +61,7 @@ const when = (m: MoveBreakdown) =>
             </div>
           }
         </div>
-        <p class="pt-bd-news-head">@if (!today() && m.news.spike) {<strong>News spike: </strong>}{{ newsHead() }}</p>
+        @if (newsHead(); as h) {<p class="pt-bd-news-head">@if (!today() && m.news.spike) {<strong>News spike: </strong>}{{ h }}</p>}
         @if (stories().length) {
           <ul class="pt-news">
             @for (s of stories(); track s.url) {
@@ -82,6 +84,8 @@ export class PtWhyToday {
   readonly window = input<Window>('1d');
   /** How the market and the sector are measured, under the bars: off on a company's main page, where the rows name them and the tab explains them. */
   readonly note = input(true);
+  /** The stock's middle daily move (a fraction): a session that moved it twice as much with no story of it says so. null: not judged. */
+  readonly typical = input<number | null>(null);
 
   protected readonly win = linkedSignal(() => this.window());
   protected readonly move = this.pt.moveBreakdown(() => ({ ticker: this.ticker(), window: this.win() }));
@@ -168,11 +172,16 @@ export class PtWhyToday {
     return rows.map(([label, v, self]) => ({ label, v: v / 1000, self, zero: at(((0 - lo) / span) * 100),
       style: { left: at(((Math.min(0, v) - lo) / span) * 100), width: at((Math.abs(v) / span) * 100) } }));
   });
+  /**
+   * The line over the stories. A day without one has no line («0 stories on the day» stood on 438 of 742 companies' pages on 2026-12-28), unless the session was
+   * unusual for the stock: that nothing published says why is worth a line, with the market beside it.
+   */
   protected readonly newsHead = computed(() => {
-    const t = this.today();
-    if (t) return t.news.n ? `${t.news.n} ${t.news.n === 1 ? 'story' : 'stories'} since the close on ${date(t.d.prev)}.` : `No company news since the close on ${date(t.d.prev)}.`;
-    const n = this.move.value()?.news;
-    if (!n) return '';
+    const t = this.today(), m = this.move.value(), n = m?.news, usual = this.typical();
+    const unusual = (ret: number) => usual != null && usual > 0 && Math.abs(ret) >= Math.max(UNUSUAL.least, UNUSUAL.times * usual);
+    if (t) return t.news.top.length ? `${t.news.n} ${t.news.n === 1 ? 'story' : 'stories'} since the close on ${date(t.d.prev)}.` : unusual(t.q.r) ? `No company news since the close on ${date(t.d.prev)}.` : '';
+    if (!m || !n) return '';
+    if (!n.top.length) return m.window === '1d' && unusual(m.ret) ? `No company story of the day explains the move; the market (SPY) ${verb(m.marketRet)}.` : '';
     return n.spike ? `${n.today} stories, ${num(n.avg30 > 0 ? n.today / n.avg30 : 0, 1)}× the 30-day average.`
       : `${n.today} ${n.today === 1 ? 'story' : 'stories'} on the day${n.avg30 > 0 ? ` (30-day average ${num(n.avg30, 1)})` : ''}.`;
   });
