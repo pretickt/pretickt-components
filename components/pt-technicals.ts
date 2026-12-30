@@ -1,8 +1,8 @@
 /**
  * What do this stock's technicals say today? One paragraph (support and resistance with their distances, the 50 and 200-day averages and their last cross, the RSI,
- * the 52-week high, the volume, and which of them is unusual for this stock), one chart with those levels, the states it is in today or entered in the last month
- * with what came after them before — its own times, every company's, an ordinary day —, and the two questions whose answer is this stock's alone. Never a verdict.
- * @version 2.0.0
+ * the 52-week high, the volume, and which of them is unusual for this stock), one chart with those levels, at most three sentences on what came after
+ * its states of today or of the last month the other times — its own times against its ordinary days, from ten of them —, and the two questions whose answer is this stock's alone. Never a verdict.
+ * @version 2.1.0
  * @evidence DataForSEO round 20 (US, 2026-11-17): «nvda rsi» 590, «nvda 200 day moving average» 480, «nvda technical analysis» 480, «nvda support and resistance» 390, «spy support and resistance» 480, «spy 200 day moving average» 590
  * @evidence Romeo, 2026-11-18, on www: NVDA's resistance «sembra un supporto»; all companies' median «la preferisco continua»; Bollinger «un grafico classico a bande»; MACD «deve dire cosa esprime di solito»; the after chart «più carino e che fa comprendere meglio»
  * @evidence Romeo, 2026-11-17: «una card per ogni aspetto tecnico, con insight statistici su cosa è successo in passato», «devono esserci i grafici e la pagina deve essere seo friendly»
@@ -11,7 +11,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Pt } from '@pretickt/components/context';
 import { date, level, money, num, pageNamed, pct, tip } from '@pretickt/components/format';
-import { fiveYears, type TechCard, type TechCardKey, type Technicals, type TechState, type TechSum } from '@pretickt/components/typologies';
+import { fiveYears, type TechCard, type TechCardKey, type Technicals, type TechSum } from '@pretickt/components/typologies';
 
 const W = 600, PH = 230, M = { l: 6, r: 72, t: 10, b: 20 };
 /** An axis label's price: no cents from $1,000 (the margin's width). */
@@ -25,17 +25,20 @@ const TAIL = 0.025;
 /** The sessions of a month: a state that began in them is still on the page. */
 const MONTH = 21;
 
-/** Each state: its row's name, and its start as a sentence's middle ("the 13 times <it>"). */
+/** The most sentences on the other times. */
+const TOLD = 3;
+
+/** Each state after the ticker: "has <come within 5% under a resistance>", "<came within 5% under a resistance> on Dec 15". */
 const STATE: Record<string, [string, string]> = {
-  'rsi:below30': ['RSI under 30', 'its RSI went under 30'], 'rsi:above70': ['RSI over 70', 'its RSI went over 70'],
-  'support:near': ['Within 5% above a support', 'it came within 5% above a support'], 'resistance:near': ['Within 5% under a resistance', 'it came within 5% under a resistance'],
-  'ma200:below': ['Below its 200-day average', 'it fell below its 200-day average'], 'ma200:above': ['Above its 200-day average', 'it rose above its 200-day average'],
-  'mas:belowAll': ['Below its 20, 50 and 100-day averages', 'it fell below its 20, 50 and 100-day averages'], 'mas:aboveAll': ['Above its 20, 50 and 100-day averages', 'it rose above its 20, 50 and 100-day averages'],
-  'cross:golden': ['50-day above the 200-day (golden cross)', 'its 50-day average crossed above the 200-day'], 'cross:death': ['50-day below the 200-day (death cross)', 'its 50-day average crossed below the 200-day'],
-  'bollinger:belowLower': ['Below its lower Bollinger Band', 'it closed below its lower Bollinger Band'], 'bollinger:aboveUpper': ['Above its upper Bollinger Band', 'it closed above its upper Bollinger Band'],
-  'macd:pos': ['MACD above its signal line', 'its MACD rose above its signal line'], 'macd:neg': ['MACD below its signal line', 'its MACD fell below its signal line'],
-  'high:off10': ['10% or more below its high', 'it first fell 10% below its 52-week high'], 'high:off20': ['20% or more below its high', 'it first fell 20% below its 52-week high'],
-  'high:off30': ['30% or more below its high', 'it first fell 30% below its 52-week high'], 'high:off40': ['40% or more below its high', 'it first fell 40% below its 52-week high'],
+  'rsi:below30': ['seen its RSI go under 30', 'saw its RSI go under 30'], 'rsi:above70': ['seen its RSI go over 70', 'saw its RSI go over 70'],
+  'support:near': ['come within 5% above a support', 'came within 5% above a support'], 'resistance:near': ['come within 5% under a resistance', 'came within 5% under a resistance'],
+  'ma200:below': ['fallen below its 200-day average', 'fell below its 200-day average'], 'ma200:above': ['risen above its 200-day average', 'rose above its 200-day average'],
+  'mas:belowAll': ['fallen below its 20, 50 and 100-day averages', 'fell below its 20, 50 and 100-day averages'], 'mas:aboveAll': ['risen above its 20, 50 and 100-day averages', 'rose above its 20, 50 and 100-day averages'],
+  'cross:golden': ['seen its 50-day average cross above the 200-day', 'saw its 50-day average cross above the 200-day'], 'cross:death': ['seen its 50-day average cross below the 200-day', 'saw its 50-day average cross below the 200-day'],
+  'bollinger:belowLower': ['closed below its lower Bollinger Band', 'closed below its lower Bollinger Band'], 'bollinger:aboveUpper': ['closed above its upper Bollinger Band', 'closed above its upper Bollinger Band'],
+  'macd:pos': ['seen its MACD rise above its signal line', 'saw its MACD rise above its signal line'], 'macd:neg': ['seen its MACD fall below its signal line', 'saw its MACD fall below its signal line'],
+  'high:off10': ['fallen 10% below its 52-week high', 'fell 10% below its 52-week high'], 'high:off20': ['fallen 20% below its 52-week high', 'fell 20% below its 52-week high'],
+  'high:off30': ['fallen 30% below its 52-week high', 'fell 30% below its 52-week high'], 'high:off40': ['fallen 40% below its 52-week high', 'fell 40% below its 52-week high'],
 };
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
 const and = (xs: readonly string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
@@ -44,11 +47,10 @@ const side = (v: number) => `${level(Math.abs(v))} ${v < 0 ? 'below' : 'above'}`
 const path = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
 const cardOf = (d: Technicals, k: TechCardKey) => d.cards.find((c) => c.key === k);
 
-/** The middle move, and the average beside it when the two disagree: on the two sides of zero, or half a point apart. */
-export function middle(m: TechSum): string {
-  if (m.med == null) return '';
-  const apart = m.avg != null && (Math.sign(Math.round(m.med * 1e3)) !== Math.sign(Math.round(m.avg * 1e3)) || Math.abs(m.med - m.avg) >= 0.005);
-  return `middle ${pct(m.med)}${apart ? `, average ${pct(m.avg)}` : ''}`;
+/** The middle and the average change, only when they point in different directions. */
+export function split(m: TechSum): string {
+  const a = Math.round((m.med ?? 0) * 1e3), b = Math.round((m.avg ?? 0) * 1e3);
+  return a * b < 0 ? `, though the middle change was ${pct(m.med)} and the average ${pct(m.avg)}` : '';
 }
 
 /** The chart: two years of weekly closes, the 50 and 200-day averages, today's support and resistance and the closes they are made of. */
@@ -76,7 +78,7 @@ export function levelChart(d: Technicals) {
   };
 }
 
-export interface StateRow { key: string; label: string; when: string; state: TechState; own: TechSum }
+export interface StateRow { key: string; /** The day a state that is over began; null while it is true. */ over: string | null; own: TechSum }
 /** The states of today, one an aspect at most; where today has none (an RSI between 30 and 70), the last that began within a month. */
 export function rowsOf(d: Technicals): StateRow[] {
   const month = d.daily.t.at(-1 - MONTH) ?? d.since;
@@ -84,10 +86,31 @@ export function rowsOf(d: Technicals): StateRow[] {
     const today = c.states.find((s) => s.key === c.state);
     const lately = c.states.filter((s) => (s.episodes.at(-1)?.t ?? '') > month).sort((a, b) => (a.episodes.at(-1)!.t < b.episodes.at(-1)!.t ? 1 : -1))[0];
     const s = today ?? lately, k = s && `${c.key}:${s.key}`;
-    if (!s || !k || !STATE[k]) return [];
-    const began = today ? s.began : s.episodes.at(-1)!.t;
-    return [{ key: k, label: STATE[k][0], when: today ? (began ? `since ${date(began)}` : 'today') : `on ${date(began!)}, over now`, state: s, own: s.stock[0] }];
+    return s && k && STATE[k] ? [{ key: k, over: today ? null : s.episodes.at(-1)!.t, own: s.stock[0] }] : [];
   });
+}
+
+/**
+ * What came a month after, the other times, in sentences: the states with ten earlier times of the stock's own, the furthest from its ordinary day first (in
+ * standard errors), three at most, then whether chance gives as much. Every state counted is a try, told or not. None without such a state, nor on a row
+ * stored before the ordinary day.
+ */
+export function otherTimes(d: Technicals): string[] {
+  const b = d.base?.[0], T = d.ticker;
+  if (!b?.n) return [];
+  const p = b.up / b.n, far = (m: TechSum) => Math.abs(m.up / m.n - p) / Math.sqrt((p * (1 - p)) / m.n || 1);
+  const all = rowsOf(d).filter((r) => r.own.n >= ENOUGH).sort((x, y) => far(y.own) - far(x.own)), told = all.slice(0, TOLD);
+  if (!told.length) return [];
+  const window = fiveYears(d) ? 'in five years' : `since ${date(d.since)}`;
+  const out = told.map((r, i) => {
+    const [has, did] = STATE[r.key]!, who = i ? 'It' : T, w = i ? '' : ` ${window}`;
+    const what = r.over ? `${who} ${did} on ${date(r.over)}, and ${times(r.own.n)} before${w}` : `${who} has ${has} ${times(r.own.n)} before${w}`;
+    return `${what}: a month later it was higher ${times(r.own.up)}${i ? '' : `, against ${share(b)}% of its ordinary days`}${split(r.own)}.`;
+  });
+  const n = told.filter((r) => far(r.own) > 2).length;
+  const which = told.length === 1 ? 'That is' : n === told.length ? `All ${n === 2 ? 'two' : 'three'} are` : n === 1 ? 'The first is' : 'The first two are';
+  out.push(n ? `${which} more than chance usually gives: a gap this wide comes about once in 20 tries, and ${all.length === 1 ? 'this was the only one' : `these were ${all.length}`}.` : 'That\'s no more than chance gives.');
+  return out;
 }
 
 @Component({
@@ -119,23 +142,7 @@ export function rowsOf(d: Technicals): StateRow[] {
               @if (g.marks.length) {<span class="pt-key pt-tech-key-turn">Closes it turned at</span>}</p>
           </div>
         }
-        @if (rows().length) {
-          <section class="pt-tech-part">
-            <h2>What came a month after, the other times</h2>
-            @if (verdict(); as v) {<p>{{ v }}</p>}
-            <div class="pt-table-wrap"><table class="pt-table pt-tech-table">
-              <thead><tr><th>State</th><th>{{ d.ticker }}</th><th>All companies</th></tr></thead>
-              <tbody>
-                @if (d.base; as b) {<tr><th scope="row">Any ordinary day</th><td><b>{{ share(b[0]) }}% higher</b><span>{{ middle(b[0]) }}</span></td>
-                  <td>@if (d.allBase; as a) {<b>{{ share(a[0]) }}% higher</b><span>{{ middle(a[0]) }}</span>} @else {–}</td></tr>}
-                @for (r of rows(); track r.key) {
-                  <tr><th scope="row">{{ r.label }}<span>{{ r.when }}</span></th>
-                    <td>@if (r.own.n >= ENOUGH) {<b>{{ r.own.up }} of {{ r.own.n }} higher</b><span>{{ middle(r.own) }}</span>} @else {<span>{{ few(r.own.n) }}</span>}</td>
-                    <td>@if (r.state.all; as a) {@if (a[0].n >= ENOUGH) {<b>{{ share(a[0]) }}% higher</b><span>{{ middle(a[0]) }}</span>} @else {–}} @else {–}</td></tr>
-                }
-              </tbody></table></div>
-          </section>
-        }
+        @if (others(); as o) {<section class="pt-tech-part"><h2>What came a month after, the other times</h2><p>{{ o }}</p></section>}
         @for (f of faq(); track f.q) {
           <section class="pt-tech-part" data-faq><h2 data-faq-q>{{ f.q }}</h2><p data-faq-a>{{ f.a }}</p></section>
         }
@@ -147,12 +154,10 @@ export class PtTechnicals {
   readonly ticker = input.required<string>();
 
   protected readonly data = this.pt.technicals(() => ({ ticker: this.ticker() }));
-  protected readonly W = W; protected readonly PH = PH; protected readonly M = M; protected readonly ENOUGH = ENOUGH;
-  protected readonly share = share; protected readonly middle = middle;
-  protected readonly few = (n: number) => (n ? `${times(n)} before: too few to say` : 'no earlier time');
+  protected readonly W = W; protected readonly PH = PH; protected readonly M = M;
 
   protected readonly chart = computed(() => { const d = this.data.value(); return d ? levelChart(d) : null; });
-  protected readonly rows = computed(() => { const d = this.data.value(); return d ? rowsOf(d) : []; });
+  protected readonly others = computed(() => { const d = this.data.value(); return d ? otherTimes(d).join(' ') : ''; });
   protected readonly cardLevel = computed(() => (this.now('support', 'level') != null ? 'Support' : 'Resistance'));
 
   private now(card: TechCardKey, k: string): number | null { const d = this.data.value(); return (d && cardOf(d, card)?.now[k]) ?? null; }
@@ -210,19 +215,6 @@ export class PtTechnicals {
     if (odd.length) return `Unusual for ${d.ticker} ${window}: ${and(odd)}${light ? ', in the last days of the year, when trading is usually thin' : ''}.`;
     const seen = [...(u['rsi'] ? ['its RSI'] : []), ...(u['volume'] ? ['its volume'] : []), ...(u['ma200'] ? ['its distance from the 200-day average'] : [])];
     return `Nothing is unusual for ${d.ticker}: ${and(seen)} ${seen.length > 1 ? 'are' : 'is'} within the range of 95 in 100 of its days ${window}.`;
-  }
-
-  /** What the rows say together, against the stock's ordinary day: the ones further from it than two standard errors, or that none is; never from under ten times. */
-  protected verdict(): string | null {
-    const d = this.data.value()!, b = d.base?.[0], T = d.ticker;
-    if (!b?.n) return null;
-    const p = b.up / b.n, counted = this.rows().filter((r) => r.own.n >= ENOUGH), any = `${share(b)}% after an ordinary day`;
-    if (!counted.length) return `${T} has been in none of these states ${ENOUGH} times ${this.window()}: too few to say anything from its own past.`;
-    const far = counted.filter((r) => Math.abs(r.own.up / r.own.n - p) > 2 * Math.sqrt((p * (1 - p)) / r.own.n));
-    const n = counted.length;
-    if (!far.length) return `${T} was higher a month after an ordinary day ${share(b)}% of the time. The ${n === 1 ? 'one state' : `${n} states`} below with ${ENOUGH} earlier times or more ${n === 1 ? 'is' : 'are'} no further from that than chance explains.`;
-    return `${far.map((r) => `The ${r.own.n} times ${STATE[r.key]![1]}, ${T} was higher a month later ${r.own.up} times (${share(r.own)}%), against ${any}.`).join(' ')} ` +
-      `Chance alone gives a gap this wide about once in 20 tries, and this table makes ${n}.`;
   }
 
   /** The questions whose answer is this stock's: when it was last overbought and oversold, and what its two levels are made of. */

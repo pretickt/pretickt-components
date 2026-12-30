@@ -1084,15 +1084,7 @@
   .pt-tech-key-l1::before { @apply bg-warn; height: 2px; width: .9rem; vertical-align: .2rem; }
   .pt-tech-key-level::before { @apply bg-ink-soft; height: 2px; width: .9rem; vertical-align: .2rem; }
   .pt-tech-key-turn::before { @apply rounded-full border-2 border-ink; background: var(--color-surface-raised); }
-  .pt-tech-table { table-layout: fixed; }
-  .pt-tech-table td, .pt-tech-table th { vertical-align: top; overflow-wrap: anywhere; }
-  .pt-tech-table th[scope="row"] { @apply border-border/60 text-sm font-normal normal-case text-ink; }
-  .pt-tech-table tr:last-child th[scope="row"] { @apply border-b-0; }
-  .pt-tech-table b { @apply block font-semibold tabular-nums; }
-  .pt-tech-table span { @apply block text-xs text-ink-soft tabular-nums; }
-  .pt-tech-table tbody :is(th, td) { padding-block: .5rem; line-height: 1.25rem; }                /* a row's three cells start level, "too few to say" too */
-  .pt-tech-table td > span:first-child { line-height: 1.25rem; }
-  @media (width < 40rem) { .pt-tech-svg .pt-axis, .pt-tech-svg .pt-tech-lab { font-size: 16px; } .pt-tech-table th, .pt-tech-table td { padding-inline: .5rem; } }
+  @media (width < 40rem) { .pt-tech-svg .pt-axis, .pt-tech-svg .pt-tech-lab { font-size: 16px; } }
   .pt-stats { @apply grid gap-6; }
   .pt-stats-row { @apply grid min-w-0 gap-2.5; }
   .pt-stats-row + .pt-stats-row { @apply border-t border-border pt-5; }

@@ -1,5 +1,5 @@
 import { technicalsDemo, type TechCard, type Technicals, type TechCardKey, type TechState, type TechSum } from '../src/typologies';
-import { levelChart, middle, PtTechnicals, rowsOf } from './pt-technicals';
+import { levelChart, otherTimes, PtTechnicals, rowsOf, split } from './pt-technicals';
 import { basics, render, withData } from './_spec';
 
 const demo = technicalsDemo({ ticker: 'NVDA' });
@@ -64,9 +64,9 @@ describe('pt-technicals: what the technicals say today', () => {
     const old = { ...rest, cards: EOG.cards.map((c) => ({ ...c, states: c.states.map((s) => { const { began: _g, ...x } = s; return { ...x, stock: [strip(s.stock[0]), strip(s.stock[1])] as [TechSum, TechSum] }; }) })) } as Technicals;
     const { today, words } = await view(old);
     expect(today).toContain(`since the golden cross of`);
-    expect(today).not.toContain('nusual');
     expect(today).not.toContain('Volume');
-    expect(words).not.toContain('ordinary day');
+    // no rank is not "nothing unusual", and without the ordinary day nothing is said of the other times
+    expect(words).not.toMatch(/nothing is|unusual|ordinary day|the other times|chance/i);
     expect(words).not.toMatch(/null|undefined|NaN/);
   });
 
@@ -74,32 +74,52 @@ describe('pt-technicals: what the technicals say today', () => {
     expect(rowsOf(EOG).map((r) => r.key)).toEqual(['support:near', 'resistance:near', 'ma200:above', 'cross:golden', 'macd:pos', 'high:off10']);
     const e = { t: demo.daily.t.at(-10)!, r: [null, null] as [null, null], m: [null, null] as [null, null], held: null };
     const lately = make({ rsi: { state: 'between', states: { below30: { episodes: [e] } } } });
-    expect(rowsOf(lately)[0]).toMatchObject({ key: 'rsi:below30', when: expect.stringMatching(/^on .*, over now$/) });
+    expect(rowsOf(lately)[0]).toMatchObject({ key: 'rsi:below30', over: e.t });
     const old = make({ rsi: { state: 'between', states: { below30: { episodes: [{ ...e, t: demo.daily.t.at(-30)! }] } } } });
     expect(rowsOf(old).map((r) => r.key)).not.toContain('rsi:below30');
   });
 
-  it('under ten times of its own: too few to say, no share; the ordinary day and all the companies beside it', async () => {
-    const { el } = await view(EOG), cells = [...el.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent!.trim()));
-    expect(cells[0]).toEqual(['Any ordinary day', '58% highermiddle +1.4%', '55% highermiddle +1.1%']);
-    expect(cells[1]![1]).toBe('8 times before: too few to say');
-    expect(cells[2]![1]).toBe('8 of 13 highermiddle +1.0%');
-    expect(cells[2]![2]).toMatch(/^\d+% highermiddle/);
+  const of = (own: Record<string, TechSum>, o: Partial<Technicals> = {}): Technicals => ({ ...EOG, ...o, cards: EOG.cards.map((c) => ({ ...c, states: c.states.map((s) => { const m = own[`${c.key}:${s.key}`] ?? sum(9, 9); return { ...s, stock: [m, m] as [TechSum, TechSum] }; }) })) });
+  it('the other times: the stock\'s own against its ordinary days, from ten of them; no table, no other company', async () => {
+    const { words, el } = await view(of({ 'resistance:near': sum(12, 7) }));
+    expect(words).toContain('What came a month after, the other times');
+    expect(words).toContain('EOG has come within 5% under a resistance 12 times before in five years: a month later it was higher 7 times, against 58% of its ordinary days. That\'s no more than chance gives.');
+    expect(el.querySelector('table')).toBeNull();
+    expect(words).not.toMatch(/all companies|too few to say/i);
+    expect(otherTimes(of({ 'resistance:near': sum(10, 6) }))).toHaveLength(2);
   });
 
-  it('the middle and the average, both when they disagree', () => {
-    expect(middle(sum(20, 9, -0.004, 0.012))).toBe('middle -0.4%, average +1.2%');
-    expect(middle(sum(20, 9, 0.004, 0.012))).toBe('middle +0.4%, average +1.2%');
-    expect(middle(sum(20, 9, 0.01, 0.012))).toBe('middle +1.0%');
-    expect(middle({ ...sum(20, 9), avg: undefined })).toBe('middle +1.0%');
+  it('no state with ten times of its own: no heading, nothing', async () => {
+    const { words, el } = await view(of({}));
+    expect(words).not.toMatch(/the other times|chance|ordinary/);
+    expect(el.querySelectorAll('h2')).toHaveLength(3);
   });
 
-  it('the sentence over the table: nothing apart, one apart with what chance does, or too few', async () => {
-    const with13 = (up: number, others: TechSum = sum(4, 2)) => ({ ...EOG, cards: EOG.cards.map((c) => ({ ...c, states: c.states.map((s) => ({ ...s, stock: [c.key === 'resistance' ? sum(13, up) : others, others] as [TechSum, TechSum] })) })) });
-    expect((await view(with13(8))).words).toContain('EOG was higher a month after an ordinary day 58% of the time. The one state below with 10 earlier times or more is no further from that than chance explains.');
-    expect((await view(with13(2))).words).toContain('The 13 times it came within 5% under a resistance, EOG was higher a month later 2 times (15%), against 58% after an ordinary day. Chance alone gives a gap this wide about once in 20 tries, and this table makes 1.');
-    const few = make({}, { base: EOG.base });
-    expect((await view({ ...few, cards: few.cards.map((c) => ({ ...c, states: c.states.map((s) => ({ ...s, stock: [sum(3, 3), sum(3, 3)] as [TechSum, TechSum] })) })) })).words).toContain('too few to say anything from its own past');
+  it('three at most, the furthest from an ordinary day first; one that is over with its day; since the listing on a short history', () => {
+    const own = { 'support:near': sum(20, 12), 'resistance:near': sum(20, 9), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 7) };
+    const o = otherTimes(of(own));
+    expect(o).toHaveLength(4);
+    expect(o[0]).toMatch(/^EOG has seen its MACD rise above its signal line 20 times before in five years: a month later it was higher 7 times, against 58% of its ordinary days\.$/);
+    expect(o[1]).toBe('It has come within 5% under a resistance 20 times before: a month later it was higher 9 times.');
+    expect(o[2]).toContain('It has risen above its 200-day average');
+    expect(otherTimes(of(own, { fullWindow: false, since: '2025-08-01' }))[0]).toContain('20 times before since Aug 1, 2025:');
+    const e = { t: demo.daily.t.at(-10)!, r: [null, null] as [null, null], m: [null, null] as [null, null], held: null };
+    const over = make({ rsi: { state: 'between', states: { below30: { episodes: [e], stock: [sum(11, 6), sum(11, 6)] } } } }, { ticker: 'EOG', base: EOG.base });
+    expect(otherTimes(over).join(' ')).toMatch(/saw its RSI go under 30 on \w{3} \d+, 2026, and 11 times before/);
+  });
+
+  it('beyond chance: which one, and out of how many tries', () => {
+    expect(otherTimes(of({ 'resistance:near': sum(13, 2) })).at(-1)).toBe('That is more than chance usually gives: a gap this wide comes about once in 20 tries, and this was the only one.');
+    const four = { 'support:near': sum(20, 12), 'resistance:near': sum(20, 2), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 12) };
+    expect(otherTimes(of(four))[0]).toContain('within 5% under a resistance');
+    expect(otherTimes(of(four)).at(-1)).toBe('The first is more than chance usually gives: a gap this wide comes about once in 20 tries, and these were 4.');
+  });
+
+  it('the middle and the average only when they point in different directions', () => {
+    expect(split(sum(20, 9, -0.004, 0.012))).toBe(', though the middle change was -0.4% and the average +1.2%');
+    expect(split(sum(20, 9, 0.004, 0.032))).toBe('');
+    expect(split(sum(20, 9, 0.004, 0.0002))).toBe('');
+    expect(split({ ...sum(20, 9), avg: undefined })).toBe('');
   });
 
   it('the questions: only this stock\'s answers, each once', async () => {
