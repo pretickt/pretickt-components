@@ -74,6 +74,9 @@ describe('a fund in words', () => {
     expect(basketMoved('SMH', -0.0275, [], up)).toBe('SMH fell 2.8%. Nvidia took off 0.76 points, Micron 0.36.');
     expect(basketMoved('SMH', 0.012, up, [])).toBe('SMH rose 1.2%. Nvidia added 0.76 points, Micron 0.36.');
     expect(basketMoved('SMH', 0.012, [], up)).toBe('SMH rose 1.2%.');
+    // a move that rounds to nothing did not fall (Real Estate, 2026-12-28)
+    expect(basketMoved('Real Estate', -0.0003, [], up)).toBe('Real Estate was little changed. Nvidia took off 0.76 points, Micron 0.36.');
+    expect(basketMoved('SMH', 0, [], [])).toBe('SMH was little changed.');
   });
   it('no move of its own: what the holdings did, or nothing', () => {
     expect(basketMoved('SMH', null, up.slice(0, 1), up.slice(1, 2))).toBe('Nvidia added 0.76 points. Micron took off 0.36 points.');

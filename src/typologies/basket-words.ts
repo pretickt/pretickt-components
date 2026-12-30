@@ -16,6 +16,8 @@ export function basketMoved(label: string, ret: number | null, up: readonly { na
   if (ret == null) return `${two(up, 'added')}${two(down, 'took off')}`.trim();
   // one decimal, as the figure in the header beside it («-3.0%» above «fell 2.99%» read as two moves; www, 2026-11-15); the points keep two
   const size = `${Math.abs(ret * 100).toFixed(1)}%`;
+  // «fell 0.0%» says that it fell and that it did not (growth loop, 2026-12-30)
+  if (size === '0.0%') return `${label} was little changed.${ret >= 0 ? two(up, 'added') : two(down, 'took off')}`;
   return ret >= 0 ? `${label} rose ${size}.${two(up, 'added')}` : `${label} fell ${size}.${two(down, 'took off')}`;
 }
 
