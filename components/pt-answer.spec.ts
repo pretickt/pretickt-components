@@ -101,13 +101,17 @@ describe('pt-answer', () => {
     expect(await text({ topic: 'price-target', ticker: 'XYZ' }, { 'analysts@1': analysts({ summary: null }), 'metric@1': consensus('Hold') }))
       .toBe('No analyst published a price target for XYZ Demo XYZ in the last 12 months. Rating consensus: Hold.');
   });
-  it('peers: the largest of them, the company\'s rank by market cap and its P/E against the peers\' median', async () => {
+  it('peers: the closest of them, the company\'s rank by market cap and its P/E against the peers\' median', async () => {
     const rows = [row('AVGO', 'Broadcom Inc.', { marketCap: 1.6e12, pe: 30 }), row('NVDA', 'NVIDIA Corporation', { marketCap: 4.4e12, pe: 45.2, self: true }),
       row('AMD', 'Advanced Micro Devices, Inc.', { marketCap: 3e11, pe: 80 }), row('QCOM', 'QUALCOMM Incorporated', { marketCap: 1.8e11, pe: 15 }),
       row('INTC', 'Intel Corporation', { marketCap: 1e11, pe: null })].sort((a, b) => b.marketCap! - a.marketCap!);
     expect(await text({ topic: 'peers', ticker: 'NVDA' }, { 'screen@1': screen(rows) })).toBe(
       'The peers of Nvidia NVDA by industry and size include Broadcom AVGO, AMD and Qualcomm QCOM. Among these 5 companies Nvidia NVDA ranks ' +
       '1st by market cap ($4.4T); its P/E of 45.2 compares with a median of 30.0 for its peers.');
+    // the closest are asked for apart (limit 4): the largest of the twelve can be the furthest (Uber named Accenture and Western Digital, not Lyft)
+    const asked = async (t: string, p: unknown) => (t !== 'screen@1' ? null : screen((p as { limit: number }).limit === 4 ? rows.filter((r) => r.ticker !== 'AVGO') : rows));
+    const both = await render(PtAnswer, { topic: 'peers', ticker: 'NVDA' }, asked);
+    expect(both.el.textContent).toMatch(/include AMD, Qualcomm\s*QCOM and Intel\s*INTC\. Among these 5 companies/);
     // earnings near zero make a multiple in the thousands that says nothing (Ondas, www, 2026-12-22)
     for (const [pe, said] of [[185548304647664450, 'over 999'], [999.96, 'over 999'], [999.4, '999.4']] as const) {
       const near = rows.map((r) => (r.self ? { ...r, pe } : r));
@@ -194,7 +198,7 @@ describe('pt-answer', () => {
   });
   it('asks only for what its topic answers from (the page already asked for the same, so the build has it: the company card asks for the name)', async () => {
     const r = await render(PtAnswer, { topic: 'peers', ticker: 'NVDA' });
-    expect(Object.keys(r.record).sort()).toEqual(['company@1|{"ticker":"NVDA"}', 'screen@1|{"limit":12,"scope":{"peersOf":"NVDA"}}']);
+    expect(Object.keys(r.record).sort()).toEqual(['company@1|{"ticker":"NVDA"}', 'screen@1|{"limit":12,"scope":{"peersOf":"NVDA"}}', 'screen@1|{"limit":4,"scope":{"peersOf":"NVDA"}}']);
     const t = await render(PtAnswer, { topic: 'price-target', ticker: 'NVDA' });
     expect(Object.keys(t.record).map((k) => k.split('|')[0]).sort()).toEqual(['analysts@1', 'company@1', 'metric@1']);
     const l = await render(PtAnswer, { topic: 'list', list: 'biggest_gainers' });

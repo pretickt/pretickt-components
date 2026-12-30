@@ -84,7 +84,7 @@ describe('a fund in words', () => {
   });
   it('the questions about the business: the mean of what reads, the weakest; price never counts, nor one not comparable', () => {
     const q = (key: string, pos: number, comparable = true, share = 0.98) => ({ key, pos, comparable, share });
-    expect(basketLead('SMH', [q('demand', 0.8), q('advantage', 0.6, true, 0.71), q('fragility', 0.3), q('price', 0, true, 0.1), q('execution', 0, false, 0.02)])).toBe('By weight, SMH\'s holdings are strong on 57% of the questions about the business; weakest on fragility. Each reading rests on at least 71% of the fund.');
+    expect(basketLead('SMH', [q('demand', 0.8), q('advantage', 0.6, true, 0.71), q('fragility', 0.3), q('price', 0, true, 0.1), q('execution', 0, false, 0.02)])).toBe('By weight, SMH\'s holdings are strong on 57% of the questions about the business; weakest on fragility. Each reading rests on at least 71% of the fund. Not read on enough of the fund: execution.');
     expect(basketLead('SMH', [q('demand', 0.8, false)])).toBeNull();
     expect(basketLead('SMH', null)).toBeNull();
   });

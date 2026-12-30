@@ -3,7 +3,7 @@
  * price target, its peers, its latest quarter, its insiders, its next earnings date; who leads a market list; a calendar month, week or day at a glance.
  * Company topics name the company as people search it, with its ticker ("Nvidia NVDA"): the sentence an answer engine quotes stands on its own.
  * Each company a sentence names is a link with its logo (PtSay, PtMention): on the site its card opens on hover, the page's own company too.
- * @version 1.17.0
+ * @version 1.18.0
  * @evidence DataForSEO round 18 (2026-11-14): "nvidia stock price history" 2,900/month, "will nvidia stock go up" 1,900, "<company> all time high": `history`, the history page's answer
  * @evidence design of the fund pages, 2026-11-05: `topic: 'basket'`, the page's first sentence about a fund
  * @evidence design of the sector pages, 2026-11-07: `topic: 'sector'`, the sector's companies, what they are worth and what the targets on them average
@@ -169,6 +169,8 @@ export class PtAnswer {
   protected readonly analysts = this.pt.analysts(() => { const t = this.of('forecast', 'price-target'); return t ? { ticker: t, window: '1y' } : null; });
   protected readonly rating = this.pt.metric(() => { const t = this.of('forecast', 'price-target'); return t ? { ticker: t, metrics: ['pt_upside', 'consensus'] } : null; });
   protected readonly peers = this.pt.screen(() => { const t = this.of('peers'); return t ? { scope: { peersOf: t }, limit: 12 } : null; });
+  // the same rule asked for three alone: the table is by market cap, and its first three can be the furthest (Uber's hid DoorDash and Lyft)
+  protected readonly closest = this.pt.screen(() => { const t = this.of('peers'); return t ? { scope: { peersOf: t }, limit: 4 } : null; });
   protected readonly quarters = this.pt.fundamentals(() => { const t = this.of('financials'); return t ? { ticker: t, periods: 12 } : null; });
   protected readonly insiders = this.pt.insider(() => { const t = this.of('insiders'); return t ? { ticker: t, days: 365 } : null; });
   // five years of the company's dividends and the next 120 days, where a declared one is
@@ -327,16 +329,16 @@ export class PtAnswer {
   }
 
   private peerAnswer(): Said | null {
-    const p = this.peers.value(), t = this.ticker();
+    const p = this.peers.value(), near = this.closest.value(), t = this.ticker();
     if (!t) return null;
-    if (p === undefined) return PENDING;
-    if (p === null) return null;
+    if (p === undefined || near === undefined) return PENDING;
+    if (p === null || near === null) return null;
     const n = this.named(t);
     if (n === undefined) return PENDING;
     const self = p.rows.find((r) => r.self || r.ticker === t);
     const others = p.rows.filter((r) => r !== self);
     if (!others.length) return say`${n} has no tracked peer in its industry or sector.`;
-    let s = say`The peers of ${n} by industry and size include ${andSaid(others.slice(0, 3).map((r) => [who(r)]))}.`;
+    let s = say`The peers of ${n} by industry and size include ${andSaid(near.rows.filter((r) => !r.self && r.ticker !== t).slice(0, 3).map((r) => [who(r)]))}.`;
     if (self && finite(self.marketCap)) {
       const rank = p.rows.filter((r) => finite(r.marketCap) && r.marketCap > self.marketCap!).length + 1;
       const pes = others.map((r) => r.pe).filter((v): v is number => finite(v) && v > 0);

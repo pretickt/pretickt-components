@@ -36,7 +36,7 @@ export function oneMover<T extends { name: string; weight: number; points: numbe
 const BUSINESS = ['demand', 'advantage', 'economics', 'execution', 'fragility'];
 /**
  * What the holdings read on the five questions about the business, in facts: "By weight, SMH's holdings are strong on 67% of the questions about the
- * business; weakest on fragility. Each reading rests on at least 71% of the fund." Null when none of the five reads across this fund. A sector's
+ * business; weakest on fragility. Each reading rests on at least 71% of the fund." The ones left out are named. Null when none of the five reads across this fund. A sector's
  * reads "Technology's companies … of the sector".
  */
 /** "Technology's", "Financial Services'": a name ending in s takes the apostrophe alone. */
@@ -48,7 +48,9 @@ export function basketLead(label: string, questions: readonly { key: string; pos
   const mean = read.reduce((s, q) => s + q.pos, 0) / read.length;
   const weakest = read.reduce((a, b) => (b.pos < a.pos ? b : a));
   const base = Math.min(...read.map((q) => q.share));
-  return `By weight, ${possessive(label)} ${whole === 'fund' ? 'holdings' : 'companies'} are strong on ${Math.round(mean * 100)}% of the questions about the business; weakest on ${weakest.key}. Each reading rests on at least ${Math.round(base * 100)}% of the ${whole}.`;
+  const left = (questions ?? []).filter((q) => !q.comparable && BUSINESS.includes(q.key)).map((q) => q.key);
+  const out = left.length ? ` Not read on enough of the ${whole}: ${left.length < 3 ? left.join(' and ') : `${left.slice(0, -1).join(', ')} and ${left.at(-1)}`}.` : '';
+  return `By weight, ${possessive(label)} ${whole === 'fund' ? 'holdings' : 'companies'} are strong on ${Math.round(mean * 100)}% of the questions about the business; weakest on ${weakest.key}. Each reading rests on at least ${Math.round(base * 100)}% of the ${whole}.${out}`;
 }
 
 /**

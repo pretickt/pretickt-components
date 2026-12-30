@@ -17,10 +17,8 @@ const Text = z.string().check(z.minLength(1));
 
 /** The badges a sector's header shows: the basket's own, no technicals (its line is no traded price). */
 export const SECTOR_BADGES = ['pt_upside', 'consensus', 'pe', 'earnings_in', 'news', 'market_cap'] as const;
-/** The questions whose rule does not read a sector's business: banks get no Advantage and a Fragility of holders only (design 2026-11-07). */
-export const SECTOR_NOT_COMPARABLE: Readonly<Partial<Record<Sector, readonly ValueKey[]>>> = { 'Financial Services': ['advantage', 'fragility'] };
-export { FRAGILITY_NOT_READ } from './values';
-import { FRAGILITY_NOT_READ } from './values';
+export { FRAGILITY_NOT_READ, SECTOR_NOT_COMPARABLE } from './values';
+import { FRAGILITY_NOT_READ, SECTOR_NOT_COMPARABLE } from './values';
 
 export const SectorParams = z.object({ sector: z.enum(SECTORS) });
 /** A company of the sector, with its close at `asOf`: the browser draws the sector's line of the session from the companies' bars. */

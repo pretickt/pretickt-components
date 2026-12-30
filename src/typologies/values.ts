@@ -2,6 +2,8 @@
  * Plain values components use in the browser (no zod: the schemas stay on the server). The typology schemas are built from these,
  * so the two can never disagree.
  */
+import type { ValueKey } from './value';
+
 export const RANGES = ['1m', '3m', '6m', '1y', '2y', '5y'] as const;
 export type RangeValue = (typeof RANGES)[number];
 /** The sessions a range holds: price-series@1 sends a ticker's last N bars (fewer when its history is shorter). */
@@ -230,3 +232,5 @@ export function nextHour(next: { meta: { time: 'bmo' | 'amc' | null; confirmed?:
   const hours = past.flatMap((r) => r.meta.time ?? []).slice(-4);
   return hours.length > 1 && hours.every((h) => h === next.meta.time) ? next.meta.time : null;
 }
+/** The questions whose rule does not read a sector's business: banks get no Advantage and a Fragility of holders only (design 2026-11-07). */
+export const SECTOR_NOT_COMPARABLE: Readonly<Partial<Record<Sector, readonly ValueKey[]>>> = { 'Financial Services': ['advantage', 'fragility'] };

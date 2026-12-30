@@ -1,7 +1,7 @@
 /**
  * What does the whole fund, or the whole sector, say: why it moved and who moved it, what it holds, what analysts say of its companies, how they read on the business.
  * Every figure says how much of the fund or the sector it rests on, and a fund we cover under 80% shows none of them. Facts only, never a yes or a no.
- * @version 1.4.2
+ * @version 1.4.3
  * @evidence Romeo, 2026-11-16: «in base a "da dove arrivi" ti mostro un riquadro in alto» — a company's link answers the click's ask with its weight, move and points
  * @evidence Romeo, 2026-11-05: «voglio creare una pagina con price target preso dalle aziende del paniere e mediato, consensus preso dalle aziende e sommato, is good to buy mediato»
  * @evidence DataForSEO round 17 (US, per month, over 87 ETFs): `{etf} holdings` 123k, market-level "why is it down" 265k, `{etf} price target` 3,550, `is {etf} a good investment` (launch/data/17-summary.json)
@@ -13,7 +13,7 @@ import { Component, computed, inject, input, linkedSignal } from '@angular/core'
 import { answer, Pt, PtLive } from '@pretickt/components/context';
 import { PtCompany, PtLogo } from '@pretickt/components/ds';
 import { date, href, level, money, num, pct, plainName, stockHref, tone, usd } from '@pretickt/components/format';
-import { BASKET_MIN_COVERAGE, BASKET_MOVER_MIN, BASKET_MOVERS, BASKET_SHOWN, basketLead, basketMoved, OTHER_BASIS, oneMover, type Basket, type BasketMover, type PortfolioBasket, type PortfolioHolding, type Sector, type SectorBasket } from '@pretickt/components/typologies';
+import { BASKET_MIN_COVERAGE, BASKET_MOVER_MIN, BASKET_MOVERS, BASKET_SHOWN, basketLead, basketMoved, OTHER_BASIS, oneMover, QUESTION_MIN, SECTOR_NOT_COMPARABLE, type Basket, type BasketMover, type PortfolioBasket, type PortfolioHolding, type Sector, type SectorBasket, type ValueKey } from '@pretickt/components/typologies';
 
 const QUESTION: Record<string, string> = { demand: 'Demand', advantage: 'Advantage', economics: 'Economics', execution: 'Execution', fragility: 'Fragility', price: 'Price' };
 const SOURCE = 'https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/EarningsInsight_092322.pdf';
@@ -164,11 +164,11 @@ export function liveMoves(b: AnyBasket, q: Record<string, { r: number }>, news: 
                     @if (q.comparable) {
                       <div class="pt-bk-bar" aria-hidden="true"><i class="pt-bk-pos" [style.flex-grow]="q.pos"></i><i class="pt-bk-flat" [style.flex-grow]="q.flat"></i><i class="pt-bk-neg" [style.flex-grow]="q.neg"></i></div>
                       <span class="pt-meta pt-bk-qv">{{ level(q.pos, 0) }} strong · {{ level(q.flat, 0) }} in between · {{ level(q.neg, 0) }} weak · on {{ level(q.share, 0) }} of {{ of() }}</span>
-                    } @else {<span class="pt-meta pt-bk-qv pt-bk-qn">not comparable for this {{ whole() }}</span>}
+                    } @else {<span class="pt-meta pt-bk-qv pt-bk-qn">{{ unread(q) }}</span>}
                   </div>
                 }
               </div>
-              <p class="pt-note">Shares of the weight with a reading on each question; a card our public checks contradict stays out. Fragility leaves out utilities and real estate: its score reads their normal debt as distress.@if (sec()?.sector === 'Financial Services') { Banks have no reading on Advantage and Fragility: their rules do not apply to a bank, so this sector reads neither.}</p>
+              <p class="pt-note">Shares of the weight with a reading on each question; a card our public checks contradict stays out. Fragility leaves out utilities and real estate: its score reads their normal debt as distress. Advantage sets a company against others of its own industry: one with too few of them here has no reading.@if (sec()?.sector === 'Financial Services') { Banks have no reading on Advantage and Fragility: their rules do not apply to a bank, so this sector reads neither.}</p>
             } @else {<p class="pt-note">{{ lowLine() }}</p>}
             @if (sec(); as s) {
               <dl class="pt-bk-facts">
@@ -274,6 +274,11 @@ export class PtBasket {
     return b ? `Close of ${date(b.asOf)}` : '';
   });
   // on a reader's own holdings the sentence speaks of "your portfolio" or "the list", never of its name in mid-sentence
+  /** A question with no bar: read on too little of it, how much; one whose rules do not apply to the sector (SECTOR_NOT_COMPARABLE) is not comparable. */
+  protected readonly unread = (q: { key: ValueKey; share: number }) => {
+    const s = this.sec()?.sector, never = !!s && SECTOR_NOT_COMPARABLE[s]?.includes(q.key);
+    return !never && q.share > 0 && q.share < QUESTION_MIN ? `read on ${level(q.share, 0)} of ${this.of()}: too little to say` : `not comparable for this ${this.whole()}`;
+  };
   protected readonly lead = computed(() => basketLead(this.pf() ? (this.pf()!.kind === 'watchlist' ? 'the list' : 'your portfolio') : this.label(), this.data()?.questions ?? null, this.whole()));
   protected readonly lowLine = computed(() => {
     const c = this.data()?.coverage ?? 0, p = this.pf();
