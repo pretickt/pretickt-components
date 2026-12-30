@@ -45,6 +45,11 @@ describe('PtPage', () => {
     expect([...el.querySelectorAll('[data-island]')].map((d) => `${d.className}|${d.getAttribute('data-island')}`))
       .toEqual([`pt-island|pt-company-card@${REGISTRY['pt-company-card']!.version}`, `pt-island|pt-financials@${REGISTRY['pt-financials']!.version}`]);
   });
+  it('a section with `note` says it small under its placements (growth loop, 2026-12-30)', async () => {
+    const el = await page({ buildId: 'b', api: '', sections: [{ id: 'apart', title: 'Apart', note: 'Each rank counts them.', items: [{ c: 'pt-answer', props: { text: 'One.' } }] }] } as PageModel);
+    const last = el.querySelector('#apart')!.lastElementChild!;
+    expect([last.className, last.textContent]).toEqual(['pt-note', 'Each rank counts them.']);
+  });
   it('a section with `foot` links its full page under the preview too; without it, only at the top (Romeo, 2026-11-15: «aggiungi link anche sotto»)', async () => {
     const el = await page({ buildId: 'b', api: '', sections: [
       { id: 'fin', title: 'Financials', more: { href: '/x/', label: 'Revenue, quarter by quarter', short: 'By quarter' }, foot: true, items: [{ c: 'pt-financials', props: { ticker: 'NVDA' } }] },
