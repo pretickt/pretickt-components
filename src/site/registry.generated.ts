@@ -41,7 +41,7 @@ export const REGISTRY: Record<string, { version: string }> = {
   'pt-news': { version: '2.4.0' },
   'pt-price-events': { version: '2.4.5' },
   'pt-price-target': { version: '2.7.4' },
-  'pt-quality': { version: '0.3.2' },
+  'pt-quality': { version: '0.3.3' },
   'pt-screen': { version: '2.7.3' },
   'pt-stats': { version: '1.2.9' },
   'pt-technicals': { version: '2.3.0' },

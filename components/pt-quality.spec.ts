@@ -131,6 +131,13 @@ describe('pt-quality', () => {
     expect(ownPart({ ret: -0.1, own: -0.12 })).toBe('all of it is its own.');
     expect(ownPart({ ret: -0.199, own: -0.166 })).toBe('16.6 of the 19.9 points are its own.');
   });
+  it('a margin the newest quarter is without is «not available»: the company reported one, the figure received is not printed (growth loop, 2026-12-30)', async () => {
+    const last = { ...fund, periods: fund.periods.map((p, i) => (i === fund.periods.length - 1 ? { ...p, grossMargin: null, operatingMargin: null } : p)) };
+    const r = await render(PtQuality, { ticker: 'XYZ' }, withData({ 'fundamentals@1': last, 'events@1': events, 'price-series@1': series(), 'screen@1': { asOf: '2026-10-23', rows: [] } }));
+    expect(r.text()).toContain('Operating margin: not available');
+    expect(r.text()).toContain('Gross margin: not available');
+    expect(r.text()).not.toContain('not reported');
+  });
   it('a margin that barely moved is "little changed", never "about"', () => {
     expect(marginFact(0.304, 0.305)).toBe('Operating margin 30.4%, little changed from 30.5% a year earlier');
     expect(marginFact(0.33, 0.3)).toBe('Operating margin 33.0%, up from 30.0% a year earlier');

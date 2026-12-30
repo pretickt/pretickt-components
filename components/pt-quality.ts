@@ -7,7 +7,7 @@
  * facts strengthened its quality and how many weakened it — and names the company, not the ticker, in the drop test: the text an
  * AI answer can quote with its date.
  * The company is named as a link with its logo (PtSay): its card opens on hover, on its own page too.
- * @version 0.3.2
+ * @version 0.3.3
  * @evidence Romeo 2026-10-24: "la qualità dell'azienda è intatta, a breve, medio e lungo termine?" — six sections, a card per new fact (brainstorming/scheda-qualita.html, proposals A + D)
  * @evidence pulse 19–25 Oct 2026: 89% of the real questions about a stock ask about quality or the decision (impact scorecard 7.5/10)
  * @evidence DataForSEO 2026-10-28 (round 13): "is {company} a good stock to buy" ≈64,000 searches a month on ~100 companies, AI Overview on 90%; the facts' own words ("pe ratio", "revenue growth", "gross margin", "guidance"…) 153,000 on 25 companies (launch/RESEARCH.md §9)
@@ -340,8 +340,8 @@ export class PtQuality {
     const up = a1?.summary && a1.price ? a1.summary.mean / a1.price - 1 : null;
     return {
       demand: yoy === null ? 'Revenue growth: not reported' : `Revenue ${pct(yoy)} from a year earlier`,
-      advantage: p?.grossMargin == null ? 'Gross margin: not reported' : `Gross margin ${level(p.grossMargin)}`,
-      economics: p?.operatingMargin == null ? 'Operating margin: not reported' : `Operating margin ${level(p.operatingMargin)}`,
+      advantage: p?.grossMargin == null ? 'Gross margin: not available' : `Gross margin ${level(p.grossMargin)}`,
+      economics: p?.operatingMargin == null ? 'Operating margin: not available' : `Operating margin ${level(p.operatingMargin)}`,
       execution: exec.length ? `Beat the EPS estimate ${beats} of ${exec.length} times` : 'No report with an estimate in 12 months',
       fragility: hi ? `Largest fall in 12 months ${level(-fall)}` : 'No prices',
       price: `${p?.pe != null && p.pe > 0 ? `P/E ${num(p.pe, 1)}×` : 'P/E: no earnings'}${up === null ? '' : ` · average target ${pct(up)}`}`,
