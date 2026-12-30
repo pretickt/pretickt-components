@@ -13,7 +13,8 @@ import { computeTechnicals, medianPath, TECH_CARDS, type TechSeries } from './te
  */
 export const TechnicalsParams = z.object({ ticker: Ticker });
 const R = z.nullable(z.number());
-export const TechSum = z.object({ n: z.int(), up: z.int(), med: R, mkt: R, net: R });
+/** `avg` (1.3): the average beside the median; absent on older rows. */
+export const TechSum = z.object({ n: z.int(), up: z.int(), med: R, avg: z.optional(R), mkt: R, net: R });
 export const TechEpisode = z.object({
   t: IsoDate,
   /** The return 21 and 63 sessions later; null = too recent. */
@@ -30,6 +31,8 @@ export const TechState = z.object({
   episodes: z.array(TechEpisode),
   /** The states the card shows: each of the last episodes' path, every 3rd session from 0 to 63 (null past the latest close). */
   paths: z.nullable(z.array(z.array(R))),
+  /** True today: the session its unbroken run began on (a time of `episodes` may hold gaps under 10 sessions); null when it is not, or began before the window. Absent on older rows. */
+  began: z.optional(z.nullable(IsoDate)),
   held: z.nullable(z.int()),
   stock: z.tuple([TechSum, TechSum]),
   all: z.nullable(z.tuple([TechSum, TechSum])),
@@ -63,6 +66,14 @@ export const TechnicalsPayload = z.object({
   /** The last 252 sessions; each week's last close over the window. */
   daily: Series, weekly: Series,
   cards: z.array(TechCard),
+  // 1.3 (the short page, 2026-12-30), absent on older rows:
+  /** An ordinary day: the same counts over every session of the window, the stock's and (`allBase`, the resolver's) every company's. */
+  base: z.optional(z.tuple([TechSum, TechSum])),
+  allBase: z.optional(z.nullable(z.tuple([TechSum, TechSum]))),
+  /** The session of the last 50/200 cross; null when the averages have not crossed in the window. */
+  crossed: z.optional(z.nullable(IsoDate)),
+  /** Today against the stock's own days of the window: `v` the reading (rsi, ma200 and high as distances, volume over its 20-session average), `below` the share of days under it. */
+  usual: z.optional(z.record(z.string(), z.object({ v: z.number(), below: z.number() }))),
 });
 export type TechnicalsParams = z.output<typeof TechnicalsParams>;
 export type TechSum = z.infer<typeof TechSum>;
@@ -85,17 +96,18 @@ export function demoSeries(ticker: string, sessions = 1800): { s: TechSeries; sp
     closes.push(round(c, 2));
     spy.set(dates[i]!, round(m, 2));
   }
-  return { s: { dates, closes, highs: closes.map((x) => round(x * 1.01, 2)) }, spy };
+  return { s: { dates, closes, highs: closes.map((x) => round(x * 1.01, 2)), volumes: closes.map((_, i) => Math.round(1e6 * (1 + 0.5 * Math.sin(i / 9)) * (i === dates.length - 1 ? 3 : 1))) }, spy };
 }
 
 export function technicalsDemo(p: TechnicalsParams): Technicals {
   const t = p.ticker, name = DEMO_COMPANIES.find(([x]) => x === t)?.[1] ?? demoName(t);
   const { s, spy } = demoSeries(t);
   const r = computeTechnicals(s, { asOf: DEMO_ASOF, spy: t === 'SPY' ? null : spy });
-  const fake = (k: string, h: number) => ({ n: 900 + k.length * 37 + h * 11, up: 520 + k.length * 19 + h * 9, med: round(0.008 + k.length / 1000 + h * 0.01, 4),
+  const fake = (k: string, h: number) => ({ n: 900 + k.length * 37 + h * 11, up: 520 + k.length * 19 + h * 9, med: round(0.008 + k.length / 1000 + h * 0.01, 4), avg: round(0.011 + k.length / 1000 + h * 0.01, 4),
     mkt: round(0.006 + h * 0.008, 4), net: round(0.002 + k.length / 2000, 4) });
   return {
     ticker: t, name, kind: t === 'SPY' ? 'etf' : 'stock', ...r!.payload,
+    allBase: [{ n: 640_000, up: 352_000, med: 0.011, avg: 0.013, mkt: null, net: null }, { n: 610_000, up: 353_800, med: 0.03, avg: 0.036, mkt: null, net: null }],
     // the pooled path: this stock's own median path, flattened toward the invented pooled medians
     cards: r!.payload.cards.map((c) => ({ ...c, states: c.states.map((st) => ({ ...st, all: [fake(st.key, 0), fake(st.key, 1)] as [TechSum, TechSum],
       allPath: st.paths ? medianPath(st.paths).map((v, i) => (v == null ? null : round(v * 0.4 + (fake(st.key, 1).med! * i) / 21, 4))) : null })) })),

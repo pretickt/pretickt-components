@@ -17,7 +17,7 @@ export const TECH_STATES = {
 export const TECH = { WINDOW: 1260, WARMUP: 504, MIN_SESSIONS: 252, H: [21, 63] as const, GAP: 10, SR_EVERY: 5, NEAR: 0.05, BEYOND: 0.03,
   KEEP: 12, PATHS: 12, STEP: 3, HUB: 300 } as const;
 
-export interface TechSeries { dates: string[]; closes: number[]; highs: (number | null)[] }
+export interface TechSeries { dates: string[]; closes: number[]; highs: (number | null)[]; /** Shares traded; without them no volume reading. */ volumes?: (number | null)[] }
 type A = (number | null)[];
 type StateOut = Omit<TechState, 'all' | 'allPath'> & { all: null };
 const q4 = (s: number[], q: number) => { const r = (s.length - 1) * q, a = Math.floor(r); return r4(s[a]! + (s[Math.min(a + 1, s.length - 1)]! - s[a]!) * (r - a)); };
@@ -34,6 +34,7 @@ const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 /** A price or an indicator for a chart: two decimals, three under 10. */
 const px = (v: number | null | undefined): number | null => (v == null || !Number.isFinite(v) ? null : Math.round(v * (Math.abs(v) < 10 ? 1000 : 100)) / (Math.abs(v) < 10 ? 1000 : 100));
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return r4(s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2); };
+const mean = (xs: number[]) => (xs.length ? r4(xs.reduce((a, x) => a + x, 0) / xs.length) : null);
 /** The last index where `f` holds (es2022: no findLastIndex). */
 const lastWhere = (a: A, f: (v: number | null) => boolean) => { for (let i = a.length - 1; i >= 0; i--) if (f(a[i]!)) return i; return -1; };
 const firstDefined = (a: A) => { const i = a.findIndex((v) => v != null); return i < 0 ? Infinity : i; };
@@ -74,11 +75,35 @@ export function middleHalf(paths: readonly (readonly (number | null)[])[]): [(nu
   return [q.map((x) => x?.[0] ?? null), q.map((x) => x?.[1] ?? null)];
 }
 
-/** One horizon's counts: episodes with an outcome, how many ended higher, the median, the market's median, the median net of it. */
+/** One horizon's counts: episodes with an outcome, how many ended higher, the median and the average, the market's median, the median net of it. */
 export function summarize(eps: readonly Pick<TechEpisode, 'r' | 'm'>[], h: 0 | 1, market: boolean): TechSum {
   const done = eps.filter((e) => e.r[h] != null), both = done.filter((e) => e.m[h] != null);
-  return { n: done.length, up: done.filter((e) => e.r[h]! > 0).length, med: median(done.map((e) => e.r[h]!)),
+  return { n: done.length, up: done.filter((e) => e.r[h]! > 0).length, med: median(done.map((e) => e.r[h]!)), avg: mean(done.map((e) => e.r[h]!)),
     mkt: market ? median(both.map((e) => e.m[h]!)) : null, net: market ? median(both.map((e) => e.r[h]! - e.m[h]!)) : null };
+}
+
+/**
+ * An ordinary day, to compare a state with: the counts over every session with an outcome, a month and three months later. `days`: those returns, per
+ * horizon (one stock's, or every stock's one after the other).
+ */
+export function ordinary(days: readonly (readonly Float32Array[])[]): [TechSum, TechSum] {
+  const one = (h: 0 | 1): TechSum => {
+    const all = new Float32Array(days.reduce((n, d) => n + d[h]!.length, 0));
+    let at = 0, up = 0, sum = 0;
+    for (const d of days) { all.set(d[h]!, at); at += d[h]!.length; }
+    for (const v of all) { if (v > 0) up++; sum += v; }
+    all.sort();
+    const n = all.length, m = n >> 1;
+    return { n, up, med: n ? r4(n % 2 ? all[m]! : (all[m - 1]! + all[m]!) / 2) : null, avg: n ? r4(sum / n) : null, mkt: null, net: null };
+  };
+  return [one(0), one(1)];
+}
+
+/** The share of `v`'s defined values from `from` on that are under the last one: where today stands among the stock's own days. Null under a year of them. */
+export function rankOfLast(v: A, from: number): { v: number; below: number } | null {
+  const now = v.at(-1), past = v.slice(from).filter((x): x is number => x != null);
+  if (now == null || past.length < TECH.MIN_SESSIONS) return null;
+  return { v: r6(now), below: r4(past.filter((x) => x < now).length / past.length) };
 }
 
 /** Each week's last session among `idx` (ISO weeks, Monday first). */
@@ -93,12 +118,15 @@ function weekly(dates: string[], idx: number[]): number[] {
  * wrong (the platform's fund-pins.ts); today's values still read every close, as the hub's badges do. `today.hi52`: the 52-week high the hub's badge reads (the traded intraday highs), so the card agrees with it.
  */
 export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<string, number> | null; today?: { hi52?: number | null }; from?: string }):
-  { payload: { asOf: string; since: string; fullWindow: boolean; close: number; daily: { t: string[]; c: number[] }; weekly: { t: string[]; c: number[] }; cards: CardOut[] };
-    pool: Record<string, PoolEpisode[]> } | null {
+  { payload: { asOf: string; since: string; fullWindow: boolean; close: number; daily: { t: string[]; c: number[] }; weekly: { t: string[]; c: number[] }; cards: CardOut[];
+    base: [TechSum, TechSum]; crossed: string | null; usual: Record<string, { v: number; below: number }> };
+    pool: Record<string, PoolEpisode[]>; days: Float32Array[] } | null {
   const { dates, closes } = s, L = closes.length, pinned = o.from ? Math.max(0, dates.filter((d) => d <= o.from!).length - 1) : 0;
   if (L < TECH.MIN_SESSIONS) return null;
   const market = o.spy != null, ws = Math.max(0, L - TECH.WINDOW, pinned), last = closes[L - 1]!;
   const all = Array.from({ length: L }, (_, i) => i);
+  /** The session today's unbroken run in a state started on; null when it is not in it, or was already before the window. */
+  const runStart = (inState: boolean[], from: number) => { let i = L; while (i > 0 && inState[i - 1]) i--; return i < L && i > from ? dates[i]! : null; };
   const D = all.slice(-252), W = weekly(dates, all.slice(ws));
   const pool: Record<string, PoolEpisode[]> = {};
 
@@ -113,6 +141,9 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const sr = supportResistance(closes.slice(Math.max(0, i - TECH.WARMUP + 1), i + 1));
     for (let j = i; j < Math.min(L, i + TECH.SR_EVERY); j++) { sup[j] = sr.supports[0]?.price ?? null; res[j] = sr.resistances[0]?.price ?? null; }
   }
+
+  // today's levels are today's, not the ones of up to four sessions ago
+  { const sr = supportResistance(closes.slice(-TECH.WARMUP)); sup[L - 1] = sr.supports[0]?.price ?? null; res[L - 1] = sr.resistances[0]?.price ?? null; }
 
   const ep = (i: number, level: A | null, kind: 'support' | 'resistance' | null): TechEpisode => {
     let held: boolean | null = null;
@@ -129,7 +160,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
     const all = idx.map(path);
     pool[`${card}:${key}`] = eps.map((e, j) => ({ ...e, p: all[j]! }));
     // the chart's median and middle half over every time, as the sentence's (its faint lines are the last 12)
-    return { key, total: eps.length, episodes: eps.slice(-TECH.KEEP), paths: shown ? all.slice(-TECH.PATHS) : null,
+    return { key, total: eps.length, began: runStart(inState, ws), episodes: eps.slice(-TECH.KEEP), paths: shown ? all.slice(-TECH.PATHS) : null,
       ...(shown && all.length ? { medPath: medianPath(all), half: middleHalf(all) } : {}),
       held: kind ? eps.filter((e) => e.held === true).length : null, stock: [summarize(eps, 0, market), summarize(eps, 1, market)], all: null };
   };
@@ -141,6 +172,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
   const marks = (states: StateOut[], idx: number[], from: number, keys?: string[]) => states.filter((st) => (keys ?? [st.key]).includes(st.key) && (st.paths || keys))
     .flatMap((st) => st.episodes.filter((e) => e.t >= dates[idx[from]!]!).flatMap((e) => { const t = onChart(e.t, idx); return t ? [{ t, k: st.key }] : []; }));
   const cards: CardOut[] = [];
+  let crossed: string | null = null;
   const C = (i: number) => closes[i]!;
 
   // RSI (14 days): today's on the hub's window of 300 closes, so the card and the badge agree
@@ -184,6 +216,7 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
       chart: { range: 'weekly', from: 0, lines: [line('ma200', ma[200], W)], levels: [], marks: marks(states, W, 0, ['below', 'above']), pane: null }, states });
     const diff: A = all.map((i) => (ma[50][i] != null && ma[200][i] != null ? ma[50][i]! - ma[200][i]! : null));
     const cs = m50 > m200 ? 'golden' : 'death', flip = lastWhere(diff, (d) => d != null && (d > 0) !== (cs === 'golden'));
+    if (flip >= ws) crossed = dates[flip + 1]!;
     const cstates = [state('cross', 'golden', diff.map((d) => d != null && d > 0), v, cs === 'golden'),
       state('cross', 'death', diff.map((d) => d != null && d < 0), v, cs === 'death')];
     cards.push({ key: 'cross', state: cs, now: { ma50: px(m50), ma200: px(m200), ago: flip >= ws ? L - 1 - flip - 1 : null },
@@ -232,10 +265,20 @@ export function computeTechnicals(s: TechSeries, o: { asOf: string; spy: Map<str
       chart: { range: 'weekly', from: 0, lines: [line('high52', hi52, W)], levels: [], marks: marks(states, W, 0), pane: null }, states });
   }
 
+  // where today stands among the stock's own days of the window: its RSI, its distances from the 200-day average and from the 52-week high, its volume
+  // against the last 20 sessions' (the hub's «Volume» badge)
+  const vol = s.volumes, usual: Record<string, { v: number; below: number }> = {};
+  const readings: [string, A][] = [['rsi', rsiS], ['ma200', ma[200].map((m, i) => (m == null ? null : C(i) / m - 1))], ['high', hi52.map((h, i) => (h == null || i < 251 ? null : C(i) / h - 1))],
+    ['volume', vol ? all.map((i) => { if (i < 19 || vol[i] == null) return null; const w = vol.slice(i - 19, i + 1).filter((x): x is number => x != null), a = w.reduce((x, y) => x + y, 0) / w.length; return a > 0 ? vol[i]! / a : null; }) : []]];
+  for (const [k, v] of readings) { const x = rankOfLast(v, ws); if (x) usual[k] = x; }
+  // every session of the window with a month (three months) after it: the ordinary day a state is compared with
+  const days = TECH.H.map((h) => Float32Array.from(all.slice(ws, Math.max(ws, L - h)), (i) => r4(closes[i + h]! / closes[i]! - 1)));
+
   cards.sort((a, b) => TECH_CARDS.indexOf(a.key) - TECH_CARDS.indexOf(b.key));
   return {
     payload: { asOf: o.asOf, since: dates[ws]!, fullWindow: L - ws >= TECH.WINDOW, close: px(last)!,
-      daily: { t: D.map((i) => dates[i]!), c: D.map((i) => px(closes[i])!) }, weekly: { t: W.map((i) => dates[i]!), c: W.map((i) => px(closes[i])!) }, cards },
-    pool,
+      daily: { t: D.map((i) => dates[i]!), c: D.map((i) => px(closes[i])!) }, weekly: { t: W.map((i) => dates[i]!), c: W.map((i) => px(closes[i])!) }, cards,
+      base: ordinary([days]), crossed, usual },
+    pool, days,
   };
 }

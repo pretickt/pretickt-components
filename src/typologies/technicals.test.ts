@@ -4,7 +4,7 @@ import { needKey } from '../api';
 import { level } from '../ds/format';
 import { getTypology } from './index';
 import { demoSeries, technicalsDemo, TechnicalsPayload } from './technicals';
-import { computeTechnicals, episodesOf, medianPath, outcome, summarize, TECH, TECH_CARDS, TECH_STATES } from './technicals-math';
+import { computeTechnicals, episodesOf, medianPath, ordinary, outcome, rankOfLast, summarize, TECH, TECH_CARDS, TECH_STATES } from './technicals-math';
 
 const T = true, F = false;
 const flat = (n: number, f: (i: number) => number) => {
@@ -43,8 +43,8 @@ describe('technicals@1: a stock\'s technical cards and what happened the other t
 
   it('the counts: higher, the median, the market and net; no market for SPY', () => {
     const e = (r: number, m: number) => ({ r: [r, r] as [number, number], m: [m, m] as [number, number] });
-    expect(summarize([e(0.1, 0.02), e(-0.05, 0.01), e(0.2, 0.03)], 0, true)).toEqual({ n: 3, up: 2, med: 0.1, mkt: 0.02, net: 0.08 });
-    expect(summarize([e(0.1, 0.02)], 1, false)).toEqual({ n: 1, up: 1, med: 0.1, mkt: null, net: null });
+    expect(summarize([e(0.1, 0.02), e(-0.05, 0.01), e(0.2, 0.03)], 0, true)).toEqual({ n: 3, up: 2, med: 0.1, avg: 0.0833, mkt: 0.02, net: 0.08 });
+    expect(summarize([e(0.1, 0.02)], 1, false)).toEqual({ n: 1, up: 1, med: 0.1, avg: 0.1, mkt: null, net: null });
   });
 
   it('today agrees with the hub\'s badges: RSI on 300 closes, the levels on 504, the averages', () => {
@@ -151,5 +151,41 @@ describe('technicals@1: a stock\'s technical cards and what happened the other t
     expect(shown.length).toBeGreaterThan(0);
     for (const s of shown) { expect(s.medPath![7], s.key).toBe(s.stock[0].med); expect(s.medPath![21], s.key).toBe(s.stock[1].med); }
     expect(shown.some((s) => s.total > s.paths!.length)).toBe(true);
+  });
+
+  it('an ordinary day: every session of the window with a month after it, one stock\'s or several one after the other', () => {
+    const { s, spy } = demoSeries('NVDA'), r = computeTechnicals(s, { asOf: s.dates.at(-1)!, spy })!, L = s.closes.length;
+    const month = Array.from({ length: TECH.WINDOW - 21 }, (_, k) => { const i = L - TECH.WINDOW + k; return s.closes[i + 21]! / s.closes[i]! - 1; });
+    expect(r.payload.base[0]).toMatchObject({ n: month.length, up: month.filter((v) => Math.round(v * 1e4) > 0).length, mkt: null, net: null });
+    expect(r.payload.base[0].avg).toBeCloseTo(month.reduce((a, v) => a + v, 0) / month.length, 3);
+    expect(r.payload.base[1].n).toBe(TECH.WINDOW - 63);
+    expect(ordinary([[Float32Array.from([0.1, -0.1]), new Float32Array()], [Float32Array.from([0.3]), new Float32Array()]])).toEqual([{ n: 3, up: 2, med: 0.1, avg: 0.1, mkt: null, net: null }, { n: 0, up: 0, med: null, avg: null, mkt: null, net: null }]);
+  });
+
+  it('where today stands among the stock\'s own days: the share under it; nothing under a year of them or without a reading today', () => {
+    const v = Array.from({ length: 300 }, (_, i) => i);
+    expect(rankOfLast(v, 0)).toEqual({ v: 299, below: 0.9967 });
+    expect(rankOfLast([...v.slice(0, -1), -1], 0)).toEqual({ v: -1, below: 0 });
+    expect(rankOfLast(v, 100)).toBeNull();
+    expect(rankOfLast([...v, null], 0)).toBeNull();
+    const { s, spy } = demoSeries('NVDA'), o = { asOf: s.dates.at(-1)!, spy }, r = computeTechnicals(s, o)!;
+    expect(Object.keys(r.payload.usual)).toEqual(['rsi', 'ma200', 'high', 'volume']);
+    const w = s.volumes!.slice(-20) as number[];
+    expect(r.payload.usual['volume']!.v).toBeCloseTo(w.at(-1)! / (w.reduce((a, x) => a + x, 0) / 20), 4);
+    expect(computeTechnicals({ ...s, volumes: undefined }, o)!.payload.usual['volume']).toBeUndefined();
+  });
+
+  it('the last cross has its day, and a state of today the day its unbroken run began', () => {
+    const { s, spy } = demoSeries('NVDA'), r = computeTechnicals(s, { asOf: s.dates.at(-1)!, spy })!.payload, c = r.cards.find((x) => x.key === 'cross')!;
+    expect(r.crossed).toBe(s.dates[s.dates.length - 1 - c.now['ago']!]);
+    for (const x of r.cards) for (const st of x.states) if (st.began && st.episodes.length) expect(st.began >= st.episodes.at(-1)!.t, `${x.key}:${st.key}`).toBe(true);
+    const today = r.cards.flatMap((x) => x.states.filter((st) => st.key === x.state));
+    expect(today.some((st) => st.began)).toBe(true);
+    // above its 200-day average until yesterday's dip, back today: since today, though the time counted is the same one
+    const flatS = flat(600, (i) => (i === 598 ? 90 : i < 300 ? 100 - i / 100 : 100 + i / 100)), a = computeTechnicals(flatS, { asOf: flatS.dates.at(-1)!, spy: null })!.payload.cards.find((x) => x.key === 'ma200')!;
+    const above = a.states.find((st) => st.key === 'above')!;
+    expect([a.state, above.began]).toEqual(['above', flatS.dates[599]]);
+    expect(above.episodes.at(-1)!.t < above.began!).toBe(true);
+    expect(r.cards.find((x) => x.key === 'ma200')!.states.find((st) => st.key !== r.cards.find((y) => y.key === 'ma200')!.state)!.began).toBeNull();
   });
 });
