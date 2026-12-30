@@ -110,9 +110,10 @@ describe('pt-technicals: what the technicals say today', () => {
 
   it('never more than luck: however wide the gap, the same close, with the real number of states compared', () => {
     expect(otherTimes(of({ 'resistance:near': sum(13, 2) })).at(-1)).toBe('A gap like this turns up about as often by luck.');
+    expect(otherTimes(of({ 'support:near': sum(20, 12), 'resistance:near': sum(20, 2) })).at(-1)).toBe('Gaps like these turn up about as often by luck.');
     const four = otherTimes(of({ 'support:near': sum(20, 12), 'resistance:near': sum(20, 2), 'ma200:above': sum(20, 11), 'macd:pos': sum(20, 12) }));
     expect(four[0]).toContain('within 5% under a resistance');
-    expect(four.at(-1)).toBe('The widest gaps of the 4 states we looked at; gaps like these turn up about as often by luck.');
+    expect(four.at(-1)).toBe('These are the widest gaps of the 4 states we looked at; gaps like these turn up about as often by luck.');
   });
 
   it('the time it is in today is not an earlier one: nine without it are too few, whatever the row counts', () => {

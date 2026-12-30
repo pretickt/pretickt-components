@@ -115,7 +115,7 @@ export function otherTimes(d: Technicals): string[] {
   const out = [`${(on ? `${began} on ${date(on)}` : now).replace('{T}', T)}. After the ${own.n} earlier times ${fiveYears(d) ? 'in five years' : `since ${date(d.since)}`} it was higher a month later ` +
     `${times(own.up)} (${share(own)}%), against ${share(b)}% of its ordinary days${split(own)}.`,
     ...told.slice(1).map((r) => `After ${STATE[r.key]![2]}: ${r.own.up} of ${r.own.n} (${share(r.own)}%).`)];
-  out.push(all.length === 1 ? 'A gap like this turns up about as often by luck.' : `The widest gaps of the ${all.length} states we looked at; gaps like these turn up about as often by luck.`);
+  out.push(all.length === 1 ? 'A gap like this turns up about as often by luck.' : all.length <= 3 ? 'Gaps like these turn up about as often by luck.' : `These are the widest gaps of the ${all.length} states we looked at; gaps like these turn up about as often by luck.`);
   return out;
 }
 
