@@ -190,6 +190,7 @@ describe('pt-basket', () => {
       expect(el.querySelector('.pt-bk-q')!.textContent).toContain('on 98% of the fund');
       expect(text()).toMatch(/Rests on at least 98% of the fund|rests on at least 98% of the fund/);
       expect(text()).toMatch(/utilities and real estate/i);
+      expect(text()).toContain('nor do Apple, Microsoft, Alphabet, Amazon and Meta, which are set beside one another.'); // Nvidia has a reading
     });
     it('a question that does not read across the fund says so instead of 0%', async () => {
       const b: Basket = { ...SMH, questions: SMH.questions!.map((q) => (q.key === 'advantage' ? { ...q, pos: 0, flat: 0, neg: 0, comparable: false } : q)) };
